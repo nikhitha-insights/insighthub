@@ -1,0 +1,86 @@
+{% extends 'dashboard/base_workspace.html' %}
+
+{% block title %}{% if is_edit %}Edit Supplier{% else %}Add Supplier{% endif %} | InsightHub{% endblock %}
+{% block header_title %}{% if is_edit %}Edit Supplier{% else %}Add Supplier{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{% if is_edit %}Edit Supplier{% else %}Add Supplier{% endif %}</h1>
+        <p>{% if is_edit %}Update vendor contact information and status.{% else %}Register a new vendor in your suppliers directory.{% endif %}</p>
+    </div>
+    <div class="head-actions">
+        <a href="{% url 'suppliers' %}" class="btn btn-secondary">← Back to Suppliers</a>
+    </div>
+</div>
+
+<div class="form-card">
+    <form method="POST">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert error" style="margin-bottom: 18px;">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.supplier_name.id_for_label }}">Supplier Name</label>
+                {{ form.supplier_name }}
+                {{ form.supplier_name.errors }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.company_name.id_for_label }}">Company Name</label>
+                {{ form.company_name }}
+                {{ form.company_name.errors }}
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.contact_person.id_for_label }}">Contact Person</label>
+                {{ form.contact_person }}
+                {{ form.contact_person.errors }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.phone_number.id_for_label }}">Phone Number</label>
+                {{ form.phone_number }}
+                {{ form.phone_number.errors }}
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.email.id_for_label }}">Email Address</label>
+            {{ form.email }}
+            {{ form.email.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.address.id_for_label }}">Address</label>
+            {{ form.address }}
+            {{ form.address.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.notes.id_for_label }}">Notes</label>
+            {{ form.notes }}
+            {{ form.notes.errors }}
+        </div>
+
+        <div class="form-group" style="display: flex; align-items: center; gap: 10px;">
+            {{ form.is_active }}
+            <label for="{{ form.is_active.id_for_label }}" style="margin: 0; font-weight: bold;">Active Supplier</label>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+                {% if is_edit %}Save Changes{% else %}Add Supplier{% endif %}
+            </button>
+            <a href="{% url 'suppliers' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

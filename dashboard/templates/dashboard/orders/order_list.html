@@ -1,0 +1,159 @@
+{% extends 'dashboard/base_workspace.html' %}
+
+{% block title %}Orders | InsightHub{% endblock %}
+{% block header_title %}Orders{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Orders Management</h1>
+        <p>Create, track, and manage customer orders across multiple products.</p>
+    </div>
+    <div class="head-actions">
+        <a href="{% url 'add_order' %}" class="btn btn-primary">+ Create Order</a>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<section class="section">
+    <div class="kpi-grid">
+        <div class="card kpi">
+            <p>Total Orders</p>
+            <h3>{{ total_orders }}</h3>
+            <small>All recorded orders</small>
+        </div>
+
+        <div class="card kpi">
+            <p>Pending Orders</p>
+            <h3>{{ pending_orders }}</h3>
+            <small>Awaiting processing</small>
+        </div>
+
+        <div class="card kpi">
+            <p>Processing Orders</p>
+            <h3>{{ processing_orders }}</h3>
+            <small>Currently in progress</small>
+        </div>
+
+        <div class="card kpi">
+            <p>Completed Orders</p>
+            <h3>{{ completed_orders }}</h3>
+            <small>Fulfilled orders</small>
+        </div>
+    </div>
+</section>
+
+<!-- Search & Filters -->
+<form method="GET" action="{% url 'orders' %}" class="toolbar">
+    <div class="toolbar-group grow">
+        <label for="q">Search Orders</label>
+        <input type="text" id="q" name="q" value="{{ search_query }}" placeholder="Search by order ID, customer, email, or phone...">
+    </div>
+
+    <div class="toolbar-group">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+            <option value="">All Statuses</option>
+            {% for value, label in status_choices %}
+                <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="toolbar-group">
+        <label for="date_from">From Date</label>
+        <input type="date" id="date_from" name="date_from" value="{{ date_from }}">
+    </div>
+
+    <div class="toolbar-group">
+        <label for="date_to">To Date</label>
+        <input type="date" id="date_to" name="date_to" value="{{ date_to }}">
+    </div>
+
+    <div class="toolbar-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+        {% if search_query or selected_status or date_from or date_to %}
+            <a href="{% url 'orders' %}" class="btn btn-secondary btn-sm">Reset</a>
+        {% endif %}
+    </div>
+</form>
+
+<!-- Orders Table -->
+<div class="table-box">
+    <table>
+        <tr>
+            <th>Order ID</th>
+            <th>Customer</th>
+            <th>Order Date</th>
+            <th>Items</th>
+            <th>Total Amount</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+
+        {% for order in orders %}
+        <tr>
+            <td><strong><a href="{% url 'order_detail' order.id %}">#{{ order.id }}</a></strong></td>
+            <td>
+                <strong>{{ order.customer_name }}</strong>
+                {% if order.customer_email %}
+                    <div style="font-size: 12px; color: #64748b;">{{ order.customer_email }}</div>
+                {% endif %}
+            </td>
+            <td>{{ order.order_date|date:"d M Y" }}</td>
+            <td>{{ order.item_count }}</td>
+            <td><strong>₹{{ order.total_amount|floatformat:2 }}</strong></td>
+            <td><span class="badge badge-{{ order.status_key }}">{{ order.status }}</span></td>
+            <td>
+                <div class="action-links">
+                    <a href="{% url 'order_detail' order.id %}" class="action-link view-link">View</a>
+                    <a href="{% url 'edit_order' order.id %}" class="action-link edit-link">Edit</a>
+                </div>
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="7" class="empty">
+                {% if search_query or selected_status or date_from or date_to %}
+                    No orders match your search or filter criteria.
+                {% else %}
+                    No orders created yet. Click "+ Create Order" to record your first customer order.
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    {% if page_obj.paginator.count > 0 %}
+    <div class="pagination-container">
+        <div class="pagination-info">
+            Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} orders
+        </div>
+
+        <div class="pagination">
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{{ pagination_query }}" class="page-arrow" aria-label="Previous page">&#10094;</a>
+            {% else %}
+                <span class="page-arrow disabled" aria-disabled="true">&#10094;</span>
+            {% endif %}
+
+            {% for num in page_range %}
+                {% if num == page_obj.number %}
+                    <span class="page-number active">{{ num }}</span>
+                {% elif num == '…' %}
+                    <span class="page-ellipsis">...</span>
+                {% else %}
+                    <a href="?page={{ num }}{{ pagination_query }}" class="page-number">{{ num }}</a>
+                {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{{ pagination_query }}" class="page-arrow" aria-label="Next page">&#10095;</a>
+            {% else %}
+                <span class="page-arrow disabled" aria-disabled="true">&#10095;</span>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

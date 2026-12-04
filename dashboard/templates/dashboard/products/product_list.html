@@ -1,0 +1,177 @@
+{% extends 'dashboard/base_workspace.html' %}
+
+{% block title %}Products | InsightHub{% endblock %}
+{% block header_title %}Products{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Products Catalogue</h1>
+        <p>Manage your products, pricing, and inventory stock levels.</p>
+    </div>
+    <div class="head-actions">
+        <a href="{% url 'add_product' %}" class="btn btn-primary">+ Add Product</a>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<section class="section">
+    <div class="kpi-grid">
+        <div class="card kpi">
+            <p>Total Products</p>
+            <h3>{{ total_products }}</h3>
+            <small>In your catalogue</small>
+        </div>
+
+        <div class="card kpi">
+            <p>Total Categories</p>
+            <h3>{{ total_categories }}</h3>
+            <small>Unique product groups</small>
+        </div>
+
+        <div class="card kpi">
+            <p>Products in Stock</p>
+            <h3>{{ products_in_stock }}</h3>
+            <small>Available (&gt; 0 units)</small>
+        </div>
+
+        <div class="card kpi">
+            <p>Low Stock Products</p>
+            <h3>{{ low_stock_products }}</h3>
+            <small>1–10 units remaining</small>
+        </div>
+    </div>
+</section>
+
+<!-- Search, Filter & Sort -->
+<form method="GET" action="{% url 'products' %}" class="toolbar">
+    <div class="toolbar-group grow">
+        <label for="q">Search Products</label>
+        <input type="text" id="q" name="q" value="{{ search_query }}" placeholder="Search by name, category, or description...">
+    </div>
+
+    <div class="toolbar-group">
+        <label for="category">Category</label>
+        <select id="category" name="category">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+                <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="toolbar-group">
+        <label for="stock">Stock Status</label>
+        <select id="stock" name="stock">
+            <option value="">All Stock</option>
+            <option value="in" {% if selected_stock == 'in' %}selected{% endif %}>In Stock</option>
+            <option value="low" {% if selected_stock == 'low' %}selected{% endif %}>Low Stock</option>
+            <option value="out" {% if selected_stock == 'out' %}selected{% endif %}>Out of Stock</option>
+        </select>
+    </div>
+
+    <div class="toolbar-group">
+        <label for="sort">Sort By</label>
+        <select id="sort" name="sort">
+            <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Newest First</option>
+            <option value="price_asc" {% if selected_sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+            <option value="price_desc" {% if selected_sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+            <option value="name" {% if selected_sort == 'name' %}selected{% endif %}>Name (A–Z)</option>
+        </select>
+    </div>
+
+    <div class="toolbar-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+        {% if search_query or selected_category or selected_stock or selected_sort != 'newest' %}
+            <a href="{% url 'products' %}" class="btn btn-secondary btn-sm">Reset</a>
+        {% endif %}
+    </div>
+</form>
+
+<!-- Products Table -->
+<div class="table-box">
+    <table>
+        <tr>
+            <th>Product Name</th>
+            <th>Category</th>
+            <th>Supplier</th>
+            <th>Unit Price</th>
+            <th>Cost Price</th>
+            <th>Stock Quantity</th>
+            <th>Stock Status</th>
+            <th>Actions</th>
+        </tr>
+
+        {% for product in products %}
+        <tr>
+            <td><strong><a href="{% url 'product_detail' product.id %}">{{ product.product_name }}</a></strong></td>
+            <td>{{ product.category }}</td>
+            <td>
+                {% if product.supplier %}
+                    <a href="{% url 'supplier_detail' product.supplier.id %}">{{ product.supplier.supplier_name }}</a>
+                {% else %}
+                    —
+                {% endif %}
+            </td>
+            <td>₹{{ product.unit_price|floatformat:2 }}</td>
+            <td>₹{{ product.cost_price|floatformat:2 }}</td>
+            <td>{{ product.stock_quantity }}</td>
+            <td>
+                <span class="badge badge-{{ product.stock_status_key }}">
+                    {{ product.stock_status }}
+                </span>
+            </td>
+            <td>
+                <div class="action-links">
+                    <a href="{% url 'product_detail' product.id %}" class="action-link view-link">View</a>
+                    <a href="{% url 'edit_product' product.id %}" class="action-link edit-link">Edit</a>
+                    <a href="{% url 'delete_product' product.id %}" class="action-link delete-link">Delete</a>
+                </div>
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="8" class="empty">
+                {% if search_query or selected_category or selected_stock %}
+                    No products match your search or filter criteria.
+                {% else %}
+                    No products in your catalogue yet. Click "+ Add Product" to add your first product.
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    {% if page_obj.paginator.count > 0 %}
+    <div class="pagination-container">
+        <div class="pagination-info">
+            Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} products
+        </div>
+
+        <div class="pagination">
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{{ pagination_query }}" class="page-arrow" aria-label="Previous page">&#10094;</a>
+            {% else %}
+                <span class="page-arrow disabled" aria-disabled="true">&#10094;</span>
+            {% endif %}
+
+            {% for num in page_range %}
+                {% if num == page_obj.number %}
+                    <span class="page-number active">{{ num }}</span>
+                {% elif num == '…' %}
+                    <span class="page-ellipsis">...</span>
+                {% else %}
+                    <a href="?page={{ num }}{{ pagination_query }}" class="page-number">{{ num }}</a>
+                {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{{ pagination_query }}" class="page-arrow" aria-label="Next page">&#10095;</a>
+            {% else %}
+                <span class="page-arrow disabled" aria-disabled="true">&#10095;</span>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

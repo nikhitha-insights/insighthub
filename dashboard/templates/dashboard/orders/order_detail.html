@@ -1,0 +1,112 @@
+{% extends 'dashboard/base_workspace.html' %}
+
+{% block title %}Order #{{ order.id }} | InsightHub{% endblock %}
+{% block header_title %}Order #{{ order.id }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Order #{{ order.id }} — {{ order.customer_name }}</h1>
+        <p>Placed on {{ order.order_date|date:"d M Y" }} • Total: <strong>₹{{ order.total_amount|floatformat:2 }}</strong></p>
+    </div>
+    <div class="head-actions">
+        <a href="{% url 'edit_order' order.id %}" class="btn btn-primary">Edit Order</a>
+        {% if order.status != 'Cancelled' %}
+            <form method="POST" action="{% url 'cancel_order' order.id %}" style="margin: 0;" onsubmit="return confirm('Cancel Order #{{ order.id }}?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">Cancel Order</button>
+            </form>
+        {% endif %}
+        <a href="{% url 'orders' %}" class="btn btn-secondary">← Back to Orders</a>
+    </div>
+</div>
+
+<!-- Order Metadata + Quick Status Update -->
+<section class="section">
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px;">
+            <div>
+                <h3 style="margin: 0 0 4px;">Order Summary</h3>
+                <span class="badge badge-{{ order.status_key }}">{{ order.status }}</span>
+            </div>
+
+            <form method="POST" action="{% url 'update_order_status' order.id %}" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                {% csrf_token %}
+                <label for="statusSelect" style="font-size: 13px; font-weight: bold; color: #64748b;">Update Status:</label>
+                <select id="statusSelect" name="status" style="padding: 8px 12px; border: 1px solid #dbe2eb; border-radius: 8px; font-size: 14px;">
+                    {% for value, label in status_choices %}
+                        <option value="{{ value }}" {% if order.status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">Update</button>
+            </form>
+        </div>
+
+        <div class="detail-grid">
+            <div class="detail-item">
+                <small>Customer Name</small>
+                <strong>{{ order.customer_name }}</strong>
+            </div>
+            <div class="detail-item">
+                <small>Order Date</small>
+                <strong>{{ order.order_date|date:"d M Y" }}</strong>
+            </div>
+            <div class="detail-item">
+                <small>Customer Email</small>
+                <strong>{{ order.customer_email|default:"—" }}</strong>
+            </div>
+            <div class="detail-item">
+                <small>Customer Phone</small>
+                <strong>{{ order.customer_phone|default:"—" }}</strong>
+            </div>
+            <div class="detail-item">
+                <small>Total Amount</small>
+                <strong style="color: #3563e9;">₹{{ order.total_amount|floatformat:2 }}</strong>
+            </div>
+            <div class="detail-item">
+                <small>Last Updated</small>
+                <strong>{{ order.updated_at|date:"d M Y, H:i" }}</strong>
+            </div>
+            <div class="detail-item full">
+                <small>Order Notes</small>
+                <p style="margin: 0; color: #334155;">{{ order.notes|default:"No notes added."|linebreaksbr }}</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Order Items -->
+<section class="section">
+    <h2 style="margin: 0 0 12px; font-size: 20px;">Order Items</h2>
+    <div class="table-box">
+        <table>
+            <tr>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Quantity</th>
+                <th>Unit Price</th>
+                <th>Subtotal</th>
+            </tr>
+            {% for item in items %}
+            <tr>
+                <td><strong><a href="{% url 'product_detail' item.product.id %}">{{ item.product.product_name }}</a></strong></td>
+                <td>{{ item.product.category }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>₹{{ item.unit_price|floatformat:2 }}</td>
+                <td><strong>₹{{ item.subtotal|floatformat:2 }}</strong></td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" class="empty">No items in this order.</td>
+            </tr>
+            {% endfor %}
+            {% if items %}
+            <tr style="background: #f8fafc;">
+                <td colspan="4" style="text-align: right; font-weight: bold;">Order Total</td>
+                <td style="font-weight: bold; color: #3563e9; font-size: 16px;">₹{{ order.total_amount|floatformat:2 }}</td>
+            </tr>
+            {% endif %}
+        </table>
+    </div>
+</section>
+{% endblock %}

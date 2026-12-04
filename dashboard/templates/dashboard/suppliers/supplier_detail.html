@@ -1,0 +1,101 @@
+{% extends 'dashboard/base_workspace.html' %}
+
+{% block title %}{{ supplier.supplier_name }} | InsightHub{% endblock %}
+{% block header_title %}Supplier Details{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{{ supplier.supplier_name }}</h1>
+        <p>Supplier ID #{{ supplier.id }}{% if supplier.company_name %} • {{ supplier.company_name }}{% endif %}</p>
+    </div>
+    <div class="head-actions">
+        <a href="{% url 'edit_supplier' supplier.id %}" class="btn btn-primary">Edit Supplier</a>
+        <a href="{% url 'delete_supplier' supplier.id %}" class="btn btn-danger">Delete</a>
+        <a href="{% url 'suppliers' %}" class="btn btn-secondary">← Back to Suppliers</a>
+    </div>
+</div>
+
+<section class="section">
+    <div class="card">
+        <div class="detail-grid">
+            <div class="detail-item">
+                <small>Supplier ID</small>
+                <strong>#{{ supplier.id }}</strong>
+            </div>
+            <div class="detail-item">
+                <small>Status</small>
+                {% if supplier.is_active %}
+                    <span class="badge badge-active">Active</span>
+                {% else %}
+                    <span class="badge badge-muted">Inactive</span>
+                {% endif %}
+            </div>
+            <div class="detail-item">
+                <small>Contact Person</small>
+                <strong>{{ supplier.contact_person|default:"—" }}</strong>
+            </div>
+            <div class="detail-item">
+                <small>Company Name</small>
+                <strong>{{ supplier.company_name|default:"—" }}</strong>
+            </div>
+            <div class="detail-item">
+                <small>Email</small>
+                <strong>{{ supplier.email|default:"—" }}</strong>
+            </div>
+            <div class="detail-item">
+                <small>Phone Number</small>
+                <strong>{{ supplier.phone_number|default:"—" }}</strong>
+            </div>
+            <div class="detail-item">
+                <small>Created Date</small>
+                <strong>{{ supplier.created_at|date:"d M Y, H:i" }}</strong>
+            </div>
+            <div class="detail-item">
+                <small>Products Supplied</small>
+                <strong>{{ supplied_products|length }}</strong>
+            </div>
+            <div class="detail-item full">
+                <small>Address</small>
+                <p style="margin: 0; color: #334155;">{{ supplier.address|default:"No address provided."|linebreaksbr }}</p>
+            </div>
+            <div class="detail-item full">
+                <small>Notes</small>
+                <p style="margin: 0; color: #334155;">{{ supplier.notes|default:"No notes recorded."|linebreaksbr }}</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h2 style="margin: 0; font-size: 20px;">Supplied Products</h2>
+        <a href="{% url 'add_product' %}" class="btn btn-secondary btn-sm">+ Add Product</a>
+    </div>
+
+    <div class="table-box">
+        <table>
+            <tr>
+                <th>Product Name</th>
+                <th>Category</th>
+                <th>Unit Price</th>
+                <th>Stock Quantity</th>
+                <th>Stock Status</th>
+            </tr>
+            {% for product in supplied_products %}
+            <tr>
+                <td><strong><a href="{% url 'product_detail' product.id %}">{{ product.product_name }}</a></strong></td>
+                <td>{{ product.category }}</td>
+                <td>₹{{ product.unit_price|floatformat:2 }}</td>
+                <td>{{ product.stock_quantity }}</td>
+                <td><span class="badge badge-{{ product.stock_status_key }}">{{ product.stock_status }}</span></td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" class="empty">No products are currently linked to this supplier.</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+</section>
+{% endblock %}

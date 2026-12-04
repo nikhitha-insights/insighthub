@@ -1,0 +1,81 @@
+{% extends 'dashboard/base_workspace.html' %}
+
+{% block title %}{% if is_edit %}Edit Product{% else %}Add Product{% endif %} | InsightHub{% endblock %}
+{% block header_title %}{% if is_edit %}Edit Product{% else %}Add Product{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{% if is_edit %}Edit Product{% else %}Add Product{% endif %}</h1>
+        <p>{% if is_edit %}Update product pricing, category, and stock details.{% else %}Add a new item to your product catalogue.{% endif %}</p>
+    </div>
+    <div class="head-actions">
+        <a href="{% url 'products' %}" class="btn btn-secondary">← Back to Products</a>
+    </div>
+</div>
+
+<div class="form-card">
+    <form method="POST">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert error" style="margin-bottom: 18px;">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.product_name.id_for_label }}">Product Name</label>
+                {{ form.product_name }}
+                {{ form.product_name.errors }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.category.id_for_label }}">Category</label>
+                {{ form.category }}
+                {{ form.category.errors }}
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.supplier.id_for_label }}">Supplier (Optional)</label>
+            {{ form.supplier }}
+            {{ form.supplier.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.description.id_for_label }}">Description</label>
+            {{ form.description }}
+            {{ form.description.errors }}
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.unit_price.id_for_label }}">Unit Price (₹)</label>
+                {{ form.unit_price }}
+                {{ form.unit_price.errors }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.cost_price.id_for_label }}">Cost Price (₹)</label>
+                {{ form.cost_price }}
+                {{ form.cost_price.errors }}
+            </div>
+        </div>
+
+        <div class="form-group" style="max-width: 260px;">
+            <label for="{{ form.stock_quantity.id_for_label }}">Stock Quantity</label>
+            {{ form.stock_quantity }}
+            {{ form.stock_quantity.errors }}
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+                {% if is_edit %}Save Changes{% else %}Add Product{% endif %}
+            </button>
+            <a href="{% url 'products' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

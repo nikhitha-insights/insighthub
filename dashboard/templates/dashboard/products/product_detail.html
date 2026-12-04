@@ -1,0 +1,86 @@
+{% extends 'dashboard/base_workspace.html' %}
+
+{% block title %}{{ product.product_name }} | InsightHub{% endblock %}
+{% block header_title %}Product Details{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{{ product.product_name }}</h1>
+        <p>Product ID #{{ product.id }} • {{ product.category }}</p>
+    </div>
+    <div class="head-actions">
+        <a href="{% url 'edit_product' product.id %}" class="btn btn-primary">Edit Product</a>
+        <a href="{% url 'delete_product' product.id %}" class="btn btn-danger">Delete</a>
+        <a href="{% url 'products' %}" class="btn btn-secondary">← Back to Products</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="detail-grid">
+        <div class="detail-item">
+            <small>Product ID</small>
+            <strong>#{{ product.id }}</strong>
+        </div>
+
+        <div class="detail-item">
+            <small>Stock Status</small>
+            <span class="badge badge-{{ product.stock_status_key }}">{{ product.stock_status }}</span>
+        </div>
+
+        <div class="detail-item">
+            <small>Product Name</small>
+            <strong>{{ product.product_name }}</strong>
+        </div>
+
+        <div class="detail-item">
+            <small>Category</small>
+            <strong>{{ product.category }}</strong>
+        </div>
+
+        <div class="detail-item">
+            <small>Unit Price</small>
+            <strong>₹{{ product.unit_price|floatformat:2 }}</strong>
+        </div>
+
+        <div class="detail-item">
+            <small>Cost Price</small>
+            <strong>₹{{ product.cost_price|floatformat:2 }}</strong>
+        </div>
+
+        <div class="detail-item">
+            <small>Unit Profit</small>
+            <strong>₹{{ product.unit_profit|floatformat:2 }}</strong>
+        </div>
+
+        <div class="detail-item">
+            <small>Stock Quantity</small>
+            <strong>{{ product.stock_quantity }} units</strong>
+        </div>
+
+        <div class="detail-item">
+            <small>Supplier</small>
+            {% if product.supplier %}
+                <strong><a href="{% url 'supplier_detail' product.supplier.id %}">{{ product.supplier.supplier_name }}</a></strong>
+            {% else %}
+                <strong>Not assigned</strong>
+            {% endif %}
+        </div>
+
+        <div class="detail-item">
+            <small>Created Date</small>
+            <strong>{{ product.created_at|date:"d M Y, H:i" }}</strong>
+        </div>
+
+        <div class="detail-item">
+            <small>Last Updated</small>
+            <strong>{{ product.updated_at|date:"d M Y, H:i" }}</strong>
+        </div>
+
+        <div class="detail-item full">
+            <small>Description</small>
+            <p style="margin: 0; color: #334155;">{{ product.description|default:"No description provided."|linebreaksbr }}</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

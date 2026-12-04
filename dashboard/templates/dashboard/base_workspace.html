@@ -1,0 +1,662 @@
+{% url 'business_overview' as overview_url %}
+{% url 'sales' as sales_url %}
+{% url 'products' as products_url %}
+{% url 'suppliers' as suppliers_url %}
+{% url 'orders' as orders_url %}
+{% url 'insights' as insights_url %}
+{% url 'profile' as profile_url %}
+{% url 'login' as login_url %}
+{% url 'logout' as logout_url %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}InsightHub{% endblock %}</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            margin: 0;
+            background: #f8fafc;
+            color: #172033;
+            line-height: 1.5;
+        }
+
+        a { color: #3563e9; text-decoration: none; }
+
+        /* ================= Layout ================= */
+        .layout { display: flex; min-height: 100vh; }
+
+        .main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .content {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 28px 32px 60px;
+        }
+
+        /* ================= Sidebar ================= */
+        .sidebar {
+            width: 250px;
+            flex-shrink: 0;
+            background: #172033;
+            color: #cbd5e1;
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 10px 24px;
+            font-size: 21px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .logo-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: #3563e9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .logo-highlight { color: #7c9bff; }
+
+        .nav-list { display: flex; flex-direction: column; gap: 4px; }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 11px 12px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: #cbd5e1;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 15px;
+            text-align: left;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .nav-link:hover { background: rgba(255, 255, 255, 0.08); color: white; }
+
+        .nav-link.active {
+            background: #3563e9;
+            color: white;
+            font-weight: bold;
+        }
+
+        .nav-icon { width: 20px; text-align: center; }
+
+        .nav-spacer { flex: 1; }
+
+        .nav-bottom {
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+            padding-top: 14px;
+            margin-top: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .nav-bottom form { margin: 0; }
+
+        .nav-link.logout:hover { background: rgba(220, 38, 38, 0.2); color: #fecaca; }
+
+        /* ================= Top header ================= */
+        .topbar {
+            background: white;
+            border-bottom: 1px solid #e5e7eb;
+            padding: 14px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .topbar h2 { margin: 0; font-size: 18px; }
+
+        .user-chip {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 6px 14px 6px 6px;
+            border: 1px solid #dbe2eb;
+            border-radius: 40px;
+            background: white;
+            color: inherit;
+            transition: 0.2s;
+        }
+
+        .user-chip:hover { border-color: #3563e9; box-shadow: 0 0 0 3px rgba(53, 99, 233, 0.12); }
+
+        .avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #3563e9;
+            color: white;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .user-meta { line-height: 1.25; }
+        .user-meta strong { display: block; font-size: 14px; color: #172033; }
+        .user-meta span { display: block; font-size: 12px; color: #64748b; }
+
+        /* ================= Page headers & buttons ================= */
+        .page-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+
+        .page-head h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -0.5px; }
+        .page-head p { margin: 0; color: #64748b; font-size: 15px; }
+
+        .head-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 18px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            font-size: 14px;
+            font-weight: bold;
+            font-family: Arial, Helvetica, sans-serif;
+            cursor: pointer;
+            transition: 0.2s;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: #3563e9;
+            color: white;
+            box-shadow: 0 4px 12px rgba(53, 99, 233, 0.22);
+        }
+        .btn-primary:hover { background: #2a51c4; }
+
+        .btn-secondary {
+            background: white;
+            color: #334155;
+            border-color: #dbe2eb;
+        }
+        .btn-secondary:hover { background: #f1f5ff; border-color: #b9c8fb; color: #3563e9; }
+
+        .btn-danger {
+            background: #dc2626;
+            color: white;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.2);
+        }
+        .btn-danger:hover { background: #b91c1c; }
+
+        .btn-sm { padding: 7px 12px; font-size: 13px; }
+
+        /* ================= Alerts / Messages ================= */
+        .alerts {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 22px;
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: bold;
+            border: 1px solid #dbe2eb;
+            background: #eef3ff;
+            color: #1e40af;
+        }
+
+        .alert.success { background: #ecfdf3; color: #15803d; border-color: #bbf0cf; }
+        .alert.error   { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+        .alert.warning { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+
+        /* ================= Cards & KPI grid ================= */
+        .section { margin-bottom: 28px; }
+
+        .card {
+            background: white;
+            border: 1px solid #dbe2eb;
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 6px 18px rgba(30, 50, 90, 0.07);
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+        }
+
+        .kpi-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+
+        .kpi { border-top: 4px solid #3563e9; padding: 20px 22px; }
+        .kpi p { margin: 0; font-size: 14px; color: #64748b; }
+        .kpi h3 { margin: 6px 0 2px; font-size: 28px; color: #3563e9; letter-spacing: -0.5px; }
+        .kpi small { color: #94a3b8; font-size: 12px; }
+
+        /* ================= Filters / Search Bar ================= */
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            background: white;
+            border: 1px solid #dbe2eb;
+            border-radius: 14px;
+            padding: 16px 18px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(30, 50, 90, 0.04);
+        }
+
+        .toolbar-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex: 1;
+            min-width: 160px;
+        }
+
+        .toolbar-group.grow { flex: 2; min-width: 220px; }
+
+        .toolbar-group label {
+            font-size: 12px;
+            font-weight: bold;
+            color: #64748b;
+        }
+
+        .toolbar input,
+        .toolbar select {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid #dbe2eb;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #172033;
+            background: white;
+        }
+
+        .toolbar input:focus,
+        .toolbar select:focus {
+            outline: none;
+            border-color: #3563e9;
+            box-shadow: 0 0 0 3px rgba(53, 99, 233, 0.15);
+        }
+
+        .toolbar-actions {
+            display: flex;
+            gap: 8px;
+            align-items: flex-end;
+            padding-top: 18px;
+        }
+
+        /* ================= Tables & Badges ================= */
+        .table-box {
+            overflow-x: auto;
+            border: 1px solid #dbe2eb;
+            border-radius: 14px;
+            background: white;
+            box-shadow: 0 6px 18px rgba(30, 50, 90, 0.07);
+        }
+
+        table { width: 100%; min-width: 760px; border-collapse: collapse; }
+
+        th {
+            background: #3563e9;
+            color: white;
+            text-align: left;
+            padding: 13px 14px;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        td { padding: 13px 14px; border-bottom: 1px solid #e5e7eb; font-size: 14px; vertical-align: middle; }
+
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #f1f5ff; }
+
+        td.empty { text-align: center; color: #64748b; padding: 44px 20px; font-size: 15px; }
+        tr:hover td.empty { background: white; }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .badge-in, .badge-completed, .badge-active { background: #ecfdf3; color: #15803d; }
+        .badge-low, .badge-pending { background: #fffbeb; color: #b45309; }
+        .badge-out, .badge-cancelled { background: #fef2f2; color: #dc2626; }
+        .badge-processing { background: #eef3ff; color: #3563e9; }
+        .badge-muted { background: #f1f5f9; color: #64748b; }
+
+        .action-links { display: flex; gap: 6px; flex-wrap: wrap; }
+
+        .action-link {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+
+        .view-link { color: #334155; background: #f1f5f9; }
+        .view-link:hover { background: #e2e8f0; }
+
+        .edit-link { color: #3563e9; background: #eef3ff; }
+        .edit-link:hover { background: #dbe6ff; }
+
+        .delete-link { color: #dc2626; background: #fef2f2; }
+        .delete-link:hover { background: #fee2e2; }
+
+        /* ================= Pagination ================= */
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding: 14px 20px;
+            background: #f8fafc;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .pagination-info { font-size: 13px; color: #64748b; }
+        .pagination { display: flex; align-items: center; gap: 6px; }
+
+        .page-number, .page-arrow, .page-ellipsis {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 36px;
+            height: 36px;
+            padding: 0 10px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #475569;
+            background: white;
+            border: 1px solid #dbe2eb;
+            transition: 0.2s;
+        }
+
+        .page-number:hover, .page-arrow:hover {
+            background: #eef3ff;
+            border-color: #3563e9;
+            color: #3563e9;
+        }
+
+        .page-number.active {
+            background: #3563e9;
+            border-color: #3563e9;
+            color: white;
+        }
+
+        .page-ellipsis { border: none; background: transparent; min-width: 24px; padding: 0; color: #94a3b8; }
+        .page-arrow.disabled { background: #f1f5f9; border-color: #e5e7eb; color: #cbd5e1; cursor: not-allowed; }
+
+        /* ================= Forms & Detail Cards ================= */
+        .form-card {
+            max-width: 720px;
+            background: white;
+            border: 1px solid #dbe2eb;
+            border-top: 4px solid #3563e9;
+            border-radius: 14px;
+            padding: 28px;
+            box-shadow: 0 6px 18px rgba(30, 50, 90, 0.07);
+        }
+
+        .form-card.danger { border-top-color: #dc2626; max-width: 600px; }
+
+        .form-group { margin-bottom: 18px; }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #172033;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 13px;
+            border: 1px solid #dbe2eb;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #172033;
+            background: white;
+            transition: 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #3563e9;
+            box-shadow: 0 0 0 3px rgba(53, 99, 233, 0.16);
+        }
+
+        .errorlist {
+            list-style: none;
+            margin: 6px 0 0;
+            padding: 0;
+            color: #dc2626;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .form-actions {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .detail-item {
+            padding: 14px 16px;
+            background: #f8fafc;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+        }
+
+        .detail-item.full { grid-column: 1 / -1; }
+        .detail-item small { display: block; color: #64748b; font-size: 12px; margin-bottom: 4px; }
+        .detail-item strong { font-size: 16px; color: #172033; }
+
+        /* ================= Focus ================= */
+        a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+            outline: 3px solid #93b0f5;
+            outline-offset: 2px;
+        }
+
+        /* ================= Responsive ================= */
+        @media (max-width: 1100px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 900px) {
+            .layout { flex-direction: column; }
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: static;
+                padding: 14px 16px;
+            }
+            .logo { padding-bottom: 12px; }
+            .nav-list, .nav-bottom {
+                flex-direction: row;
+                overflow-x: auto;
+                gap: 6px;
+            }
+            .nav-bottom { border-top: none; margin-top: 6px; padding-top: 0; }
+            .nav-spacer { display: none; }
+            .nav-link { width: auto; white-space: nowrap; }
+            .content { padding: 22px 18px 50px; }
+            .topbar { padding: 12px 18px; }
+            .kpi-grid.cols-3 { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 600px) {
+            .kpi-grid, .form-row, .detail-grid { grid-template-columns: 1fr; }
+            .user-meta span { display: none; }
+            .toolbar-actions { width: 100%; padding-top: 0; }
+            .toolbar-actions .btn { flex: 1; }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+<div class="layout">
+
+    <aside class="sidebar">
+        <div class="logo">
+            <div class="logo-icon">↗</div>
+            <span>Insight<span class="logo-highlight">Hub</span></span>
+        </div>
+
+        <nav class="nav-list" aria-label="Workspace">
+            <a href="{{ overview_url|default:'#' }}" class="nav-link {% if active_page == 'overview' %}active{% endif %}" {% if active_page == 'overview' %}aria-current="page"{% endif %}>
+                <span class="nav-icon">📊</span> Business Overview
+            </a>
+            <a href="{{ sales_url|default:'#' }}" class="nav-link {% if active_page == 'sales' %}active{% endif %}" {% if active_page == 'sales' %}aria-current="page"{% endif %}>
+                <span class="nav-icon">💰</span> Sales
+            </a>
+            <a href="{{ products_url|default:'#' }}" class="nav-link {% if active_page == 'products' %}active{% endif %}" {% if active_page == 'products' %}aria-current="page"{% endif %}>
+                <span class="nav-icon">📦</span> Products
+            </a>
+            <a href="{{ suppliers_url|default:'#' }}" class="nav-link {% if active_page == 'suppliers' %}active{% endif %}" {% if active_page == 'suppliers' %}aria-current="page"{% endif %}>
+                <span class="nav-icon">🚚</span> Suppliers
+            </a>
+            <a href="{{ orders_url|default:'#' }}" class="nav-link {% if active_page == 'orders' %}active{% endif %}" {% if active_page == 'orders' %}aria-current="page"{% endif %}>
+                <span class="nav-icon">🧾</span> Orders
+            </a>
+            <a href="{{ insights_url|default:'#' }}" class="nav-link {% if active_page == 'insights' %}active{% endif %}" {% if active_page == 'insights' %}aria-current="page"{% endif %}>
+                <span class="nav-icon">💡</span> Insights
+            </a>
+        </nav>
+
+        <div class="nav-spacer"></div>
+
+        <div class="nav-bottom">
+            <a href="{{ profile_url|default:'#' }}" class="nav-link {% if active_page == 'profile' %}active{% endif %}">
+                <span class="nav-icon">👤</span> My Profile
+            </a>
+
+            <form method="POST" action="{{ logout_url|default:'#' }}">
+                {% csrf_token %}
+                <button type="submit" class="nav-link logout">
+                    <span class="nav-icon">🚪</span> Logout
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="main">
+        <header class="topbar">
+            <h2>{% block header_title %}InsightHub{% endblock %}</h2>
+
+            <a href="{{ profile_url|default:'#' }}" class="user-chip" title="View my profile">
+                <div class="avatar">
+                    {% if business_profile and business_profile.profile_image %}
+                        <img src="{{ business_profile.profile_image.url }}" alt="{{ business_profile.company_name }}">
+                    {% else %}
+                        {{ user.username|slice:":1"|upper }}
+                    {% endif %}
+                </div>
+                <div class="user-meta">
+                    <strong>{{ user.get_full_name|default:user.username }}</strong>
+                    <span>{{ company_name|default:business_profile.company_name|default:"Your Business" }}</span>
+                    {% if user.email %}<span>{{ user.email }}</span>{% endif %}
+                </div>
+            </a>
+        </header>
+
+        <main class="content">
+            {% if messages %}
+                <div class="alerts">
+                    {% for message in messages %}
+                        <div class="alert {% if message.tags %}{{ message.tags }}{% endif %}" role="status">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+</div>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

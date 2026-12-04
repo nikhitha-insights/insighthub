@@ -1,0 +1,46 @@
+{% extends 'dashboard/base_workspace.html' %}
+
+{% block title %}Delete Product | InsightHub{% endblock %}
+{% block header_title %}Delete Product{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Delete Product</h1>
+        <p>Confirm permanent removal of this product from your catalogue.</p>
+    </div>
+</div>
+
+<div class="form-card danger">
+    <p style="margin-top: 0; font-size: 16px;">
+        Are you sure you want to delete <strong>{{ product.product_name }}</strong>?
+    </p>
+
+    <div class="detail-grid" style="margin: 18px 0 22px;">
+        <div class="detail-item">
+            <small>Category</small>
+            <strong>{{ product.category }}</strong>
+        </div>
+        <div class="detail-item">
+            <small>Unit Price</small>
+            <strong>₹{{ product.unit_price|floatformat:2 }}</strong>
+        </div>
+        <div class="detail-item">
+            <small>Stock Quantity</small>
+            <strong>{{ product.stock_quantity }} units</strong>
+        </div>
+        <div class="detail-item">
+            <small>Stock Status</small>
+            <span class="badge badge-{{ product.stock_status_key }}">{{ product.stock_status }}</span>
+        </div>
+    </div>
+
+    <form method="POST">
+        {% csrf_token %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-danger">Yes, Delete Product</button>
+            <a href="{% url 'products' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

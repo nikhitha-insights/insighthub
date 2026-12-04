@@ -1,0 +1,149 @@
+{% extends 'dashboard/base_workspace.html' %}
+
+{% block title %}Suppliers | InsightHub{% endblock %}
+{% block header_title %}Suppliers{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Suppliers Directory</h1>
+        <p>Manage your vendors, contact details, and supplied products.</p>
+    </div>
+    <div class="head-actions">
+        <a href="{% url 'add_supplier' %}" class="btn btn-primary">+ Add Supplier</a>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<section class="section">
+    <div class="kpi-grid cols-3">
+        <div class="card kpi">
+            <p>Total Suppliers</p>
+            <h3>{{ total_suppliers }}</h3>
+            <small>Registered vendors</small>
+        </div>
+
+        <div class="card kpi">
+            <p>Active Suppliers</p>
+            <h3>{{ active_suppliers }}</h3>
+            <small>Currently active</small>
+        </div>
+
+        <div class="card kpi">
+            <p>Products Supplied</p>
+            <h3>{{ products_supplied }}</h3>
+            <small>Catalogue items linked</small>
+        </div>
+    </div>
+</section>
+
+<!-- Search & Filter -->
+<form method="GET" action="{% url 'suppliers' %}" class="toolbar">
+    <div class="toolbar-group grow">
+        <label for="q">Search Suppliers</label>
+        <input type="text" id="q" name="q" value="{{ search_query }}" placeholder="Search by supplier, contact person, email, phone, or company...">
+    </div>
+
+    <div class="toolbar-group">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+            <option value="">All Statuses</option>
+            <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active</option>
+            <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+    </div>
+
+    <div class="toolbar-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+        {% if search_query or selected_status %}
+            <a href="{% url 'suppliers' %}" class="btn btn-secondary btn-sm">Reset</a>
+        {% endif %}
+    </div>
+</form>
+
+<!-- Suppliers Table -->
+<div class="table-box">
+    <table>
+        <tr>
+            <th>Supplier Name</th>
+            <th>Contact Person</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Status</th>
+            <th>Products</th>
+            <th>Actions</th>
+        </tr>
+
+        {% for supplier in suppliers %}
+        <tr>
+            <td>
+                <strong><a href="{% url 'supplier_detail' supplier.id %}">{{ supplier.supplier_name }}</a></strong>
+                {% if supplier.company_name %}
+                    <div style="font-size: 12px; color: #64748b;">{{ supplier.company_name }}</div>
+                {% endif %}
+            </td>
+            <td>{{ supplier.contact_person|default:"—" }}</td>
+            <td>{{ supplier.email|default:"—" }}</td>
+            <td>{{ supplier.phone_number|default:"—" }}</td>
+            <td>
+                {% if supplier.is_active %}
+                    <span class="badge badge-active">Active</span>
+                {% else %}
+                    <span class="badge badge-muted">Inactive</span>
+                {% endif %}
+            </td>
+            <td>{{ supplier.product_count }}</td>
+            <td>
+                <div class="action-links">
+                    <a href="{% url 'supplier_detail' supplier.id %}" class="action-link view-link">View</a>
+                    <a href="{% url 'edit_supplier' supplier.id %}" class="action-link edit-link">Edit</a>
+                    <a href="{% url 'delete_supplier' supplier.id %}" class="action-link delete-link">Delete</a>
+                </div>
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="7" class="empty">
+                {% if search_query or selected_status %}
+                    No suppliers match your search or filter criteria.
+                {% else %}
+                    No suppliers added yet. Click "+ Add Supplier" to add your first vendor.
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    {% if page_obj.paginator.count > 0 %}
+    <div class="pagination-container">
+        <div class="pagination-info">
+            Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} suppliers
+        </div>
+
+        <div class="pagination">
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{{ pagination_query }}" class="page-arrow" aria-label="Previous page">&#10094;</a>
+            {% else %}
+                <span class="page-arrow disabled" aria-disabled="true">&#10094;</span>
+            {% endif %}
+
+            {% for num in page_range %}
+                {% if num == page_obj.number %}
+                    <span class="page-number active">{{ num }}</span>
+                {% elif num == '…' %}
+                    <span class="page-ellipsis">...</span>
+                {% else %}
+                    <a href="?page={{ num }}{{ pagination_query }}" class="page-number">{{ num }}</a>
+                {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{{ pagination_query }}" class="page-arrow" aria-label="Next page">&#10095;</a>
+            {% else %}
+                <span class="page-arrow disabled" aria-disabled="true">&#10095;</span>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

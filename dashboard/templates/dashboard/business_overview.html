@@ -1,0 +1,937 @@
+{% comment %}
+==============================================================
+ business_overview.html  —  InsightHub private business workspace
+ Suggested location: dashboard/templates/dashboard/business_overview.html
+
+ CONTEXT VARIABLES THIS TEMPLATE READS (all optional — every one has a
+ safe fallback, so the page renders even before the view supplies them):
+
+   company_name          text        e.g. "Nova Retail Pvt. Ltd."
+   sales                 queryset    SalesRecord rows (shows the latest 10)
+   total_revenue         number      sum of total_sales
+   total_profit          number      sum of profit
+   total_orders          number
+   total_products        number
+   top_products          list        items with .product_name .units .revenue
+   category_performance  list        items with .category .revenue .share (0-100)
+   best_seller           text
+   avg_order_value       number
+   insight_revenue       text        revenue-trend insight
+   insight_best_product  text        best-performing-product insight
+   insight_change        text        change-in-sales-performance insight
+   insight_pattern       text        important business pattern
+
+ Built-in Django values used: user, csrf_token.
+ No models, views or authentication logic are defined here.
+==============================================================
+{% endcomment %}
+
+{# {% url ... as var %} never raises an error if a URL name does not exist yet. #}
+{# It simply leaves the variable empty, and the link falls back to "#".        #}
+{# When you add a URL with the same name, the link starts working by itself.   #}
+{% url 'business_overview' as overview_url %}
+{% url 'sales' as sales_url %}
+{% url 'add_sale' as add_sale_url %}
+{% url 'products' as products_url %}
+{% url 'suppliers' as suppliers_url %}
+{% url 'orders' as orders_url %}
+{% url 'insights' as insights_url %}
+{% url 'profile' as profile_url %}
+{% url 'login' as login_url %}
+{% url 'logout' as logout_url %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Overview | InsightHub</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            margin: 0;
+            background: #f8fafc;
+            color: #172033;
+            line-height: 1.5;
+        }
+
+        a { color: #3563e9; text-decoration: none; }
+
+        /* ================= Layout ================= */
+        .layout { display: flex; min-height: 100vh; }
+
+        .main {
+            flex: 1;
+            min-width: 0;               /* lets wide tables scroll instead of overflowing */
+        }
+
+        .content {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 28px 32px 60px;
+        }
+
+        /* ================= Sidebar ================= */
+        .sidebar {
+            width: 250px;
+            flex-shrink: 0;
+            background: #172033;
+            color: #cbd5e1;
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 10px 24px;
+            font-size: 21px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .logo-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: #3563e9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .logo-highlight { color: #7c9bff; }
+
+        .nav-list { display: flex; flex-direction: column; gap: 4px; }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 11px 12px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: #cbd5e1;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 15px;
+            text-align: left;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .nav-link:hover { background: rgba(255, 255, 255, 0.08); color: white; }
+
+        .nav-link.active {
+            background: #3563e9;
+            color: white;
+            font-weight: bold;
+        }
+
+        .nav-icon { width: 20px; text-align: center; }
+
+        .nav-spacer { flex: 1; }
+
+        .nav-bottom {
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+            padding-top: 14px;
+            margin-top: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .nav-bottom form { margin: 0; }
+
+        .nav-link.logout:hover { background: rgba(220, 38, 38, 0.2); color: #fecaca; }
+
+        /* ================= Top header ================= */
+        .topbar {
+            background: white;
+            border-bottom: 1px solid #e5e7eb;
+            padding: 14px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .topbar h2 { margin: 0; font-size: 18px; }
+
+        .user-chip {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 6px 14px 6px 6px;
+            border: 1px solid #dbe2eb;
+            border-radius: 40px;
+            background: white;
+            color: inherit;
+            transition: 0.2s;
+        }
+
+        .user-chip:hover { border-color: #3563e9; box-shadow: 0 0 0 3px rgba(53, 99, 233, 0.12); }
+
+        .avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #3563e9;
+            color: white;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .user-meta { line-height: 1.25; }
+        .user-meta strong { display: block; font-size: 14px; color: #172033; }
+        .user-meta span { display: block; font-size: 12px; color: #64748b; }
+
+        /* ================= Welcome ================= */
+        .welcome {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 26px;
+            padding: 28px 30px;
+            border-radius: 18px;
+            color: white;
+            background: linear-gradient(135deg, #2a4fc7, #3563e9);
+            box-shadow: 0 14px 34px rgba(53, 99, 233, 0.25);
+        }
+
+        .welcome h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.5px; }
+        .welcome p { margin: 0; color: #dbe6ff; }
+        .welcome .date { margin-top: 10px; font-size: 14px; color: #c3d4ff; }
+
+        /* ================= Buttons ================= */
+        .btn {
+            display: inline-block;
+            padding: 11px 20px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            font-size: 15px;
+            font-weight: bold;
+            font-family: Arial, Helvetica, sans-serif;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-light { background: white; color: #3563e9; }
+        .btn-light:hover { background: #eef3ff; }
+
+        /* ================= Section titles ================= */
+        .section { margin-bottom: 34px; }
+
+        .section-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .section-head h2 { margin: 0; font-size: 20px; }
+        .section-head p { margin: 2px 0 0; font-size: 14px; color: #64748b; }
+        .section-head a { font-size: 14px; font-weight: bold; white-space: nowrap; }
+
+        /* ================= Cards ================= */
+        .card {
+            background: white;
+            border: 1px solid #dbe2eb;
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 6px 18px rgba(30, 50, 90, 0.07);
+        }
+
+        .card h3 { margin: 0 0 4px; font-size: 16px; }
+        .card .sub { margin: 0 0 16px; font-size: 13px; color: #64748b; }
+
+        /* KPI cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+        }
+
+        .kpi { border-top: 4px solid #3563e9; padding: 20px 22px; }
+        .kpi p { margin: 0; font-size: 14px; color: #64748b; }
+        .kpi h3 { margin: 6px 0 2px; font-size: 28px; color: #3563e9; letter-spacing: -0.5px; }
+        .kpi small { color: #94a3b8; font-size: 12px; }
+
+        /* ================= Chart containers ================= */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .chart-grid .wide { grid-column: 1 / -1; }
+
+        .chart-box {
+            height: 190px;
+            display: flex;
+            align-items: flex-end;
+            gap: 14px;
+            padding: 12px 6px 0;
+            border-bottom: 1px solid #dbe2eb;
+            background-image: linear-gradient(#eef1f6 1px, transparent 1px);
+            background-size: 100% 47px;
+        }
+
+        .chart-col {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            min-width: 0;
+        }
+
+        .chart-box .bar {
+            width: 100%;
+            max-width: 44px;
+            border-radius: 5px 5px 0 0;
+            background: #3563e9;
+            transition: opacity 0.2s;
+        }
+
+        .chart-box .bar:hover { opacity: 0.85; }
+        .chart-box.profit .bar { background: #16a34a; }
+        .chart-box.profit .bar.loss { background: #dc2626; }
+        .chart-box.performance .bar { background: #4f46e5; }
+
+        .chart-labels {
+            display: flex;
+            gap: 14px;
+            padding: 6px 6px 0;
+        }
+
+        .chart-labels span {
+            flex: 1;
+            text-align: center;
+            font-size: 11px;
+            color: #64748b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .chart-empty {
+            height: 190px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 14px;
+            background: #f8fafc;
+            border: 1px dashed #dbe2eb;
+            border-radius: 10px;
+            padding: 16px;
+        }
+
+        .chart-note {
+            margin: 12px 0 0;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        /* ================= Product performance ================= */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .rank-list { list-style: none; margin: 0; padding: 0; }
+
+        .rank-list li {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 11px 0;
+            border-bottom: 1px solid #eef1f6;
+            font-size: 14px;
+        }
+
+        .rank-list li:last-child { border-bottom: none; }
+        .rank-list .name { font-weight: bold; }
+        .rank-list .meta { color: #64748b; font-size: 13px; text-align: right; }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 11px 0;
+            border-bottom: 1px solid #eef1f6;
+            font-size: 14px;
+        }
+
+        .summary-row:last-child { border-bottom: none; }
+        .summary-row span { color: #64748b; }
+        .summary-row strong { text-align: right; }
+
+        .cat-row { margin-bottom: 14px; font-size: 14px; }
+        .cat-row:last-child { margin-bottom: 0; }
+
+        .cat-top { display: flex; justify-content: space-between; margin-bottom: 5px; }
+        .cat-top strong { font-weight: bold; }
+        .cat-top span { color: #64748b; }
+
+        .cat-track { height: 8px; background: #eef3ff; border-radius: 20px; overflow: hidden; }
+        .cat-fill { height: 100%; background: #3563e9; border-radius: 20px; }
+
+        .empty-note {
+            padding: 18px 0;
+            text-align: center;
+            font-size: 14px;
+            color: #94a3b8;
+        }
+
+        /* ================= Recent sales table ================= */
+        .table-box {
+            overflow-x: auto;
+            border: 1px solid #dbe2eb;
+            border-radius: 14px;
+            background: white;
+            box-shadow: 0 6px 18px rgba(30, 50, 90, 0.07);
+        }
+
+        table { width: 100%; min-width: 720px; border-collapse: collapse; }
+
+        th {
+            background: #3563e9;
+            color: white;
+            text-align: left;
+            padding: 13px 14px;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        td { padding: 13px 14px; border-bottom: 1px solid #e5e7eb; font-size: 15px; }
+
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #f1f5ff; }
+
+        td.empty { text-align: center; color: #64748b; padding: 40px 20px; }
+        tr:hover td.empty { background: white; }
+
+        /* ================= Insights ================= */
+        .insight-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .insight {
+            display: flex;
+            gap: 14px;
+            border-left: 4px solid #3563e9;
+        }
+
+        .insight-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 11px;
+            background: #eef3ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .insight h3 { margin-bottom: 4px; }
+        .insight p { margin: 0; font-size: 14px; color: #64748b; }
+
+        /* ================= Signed-out fallback ================= */
+        .signin-wrap { max-width: 460px; margin: 90px auto; padding: 0 20px; text-align: center; }
+        .signin-wrap h1 { margin: 0 0 8px; }
+        .signin-wrap p { color: #64748b; margin: 0 0 22px; }
+        .btn-primary { background: #3563e9; color: white; }
+        .btn-primary:hover { background: #2a51c4; }
+
+        /* ================= Focus ================= */
+        a:focus-visible, button:focus-visible {
+            outline: 3px solid #93b0f5;
+            outline-offset: 2px;
+        }
+
+        /* ================= Responsive ================= */
+        @media (max-width: 1100px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .product-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 900px) {
+            .layout { flex-direction: column; }
+
+            /* Sidebar becomes a scrollable bar across the top */
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: static;
+                padding: 14px 16px;
+            }
+
+            .logo { padding-bottom: 12px; }
+
+            .nav-list, .nav-bottom {
+                flex-direction: row;
+                overflow-x: auto;
+                gap: 6px;
+            }
+
+            .nav-bottom { border-top: none; margin-top: 6px; padding-top: 0; }
+            .nav-spacer { display: none; }
+            .nav-link { width: auto; white-space: nowrap; }
+
+            .content { padding: 22px 18px 50px; }
+            .topbar { padding: 12px 18px; }
+            .chart-grid, .insight-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 600px) {
+            .kpi-grid { grid-template-columns: 1fr; }
+            .welcome { padding: 22px; }
+            .welcome h1 { font-size: 24px; }
+            .user-meta span { display: none; }
+            .btn { width: 100%; text-align: center; }
+        }
+    </style>
+</head>
+
+<body>
+
+{% if user.is_authenticated %}
+
+<div class="layout">
+
+    <!-- ============ SIDEBAR ============ -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            <div class="logo-icon">↗</div>
+            <span>Insight<span class="logo-highlight">Hub</span></span>
+        </div>
+
+        <nav class="nav-list" aria-label="Workspace">
+            <a href="{{ overview_url|default:'#' }}" class="nav-link active" aria-current="page">
+                <span class="nav-icon">📊</span> Business Overview
+            </a>
+            <a href="{{ sales_url|default:'#' }}" class="nav-link">
+                <span class="nav-icon">💰</span> Sales
+            </a>
+            <a href="{{ products_url|default:'#' }}" class="nav-link">
+                <span class="nav-icon">📦</span> Products
+            </a>
+            <a href="{{ suppliers_url|default:'#' }}" class="nav-link">
+                <span class="nav-icon">🚚</span> Suppliers
+            </a>
+            <a href="{{ orders_url|default:'#' }}" class="nav-link">
+                <span class="nav-icon">🧾</span> Orders
+            </a>
+            <a href="{{ insights_url|default:'#' }}" class="nav-link">
+                <span class="nav-icon">💡</span> Insights
+            </a>
+        </nav>
+
+        <div class="nav-spacer"></div>
+
+        <div class="nav-bottom">
+            <a href="{{ profile_url|default:'#' }}" class="nav-link">
+                <span class="nav-icon">👤</span> My Profile
+            </a>
+
+            <!-- Django 5+ logs out with POST, so Logout is a small form (not a plain link) -->
+            <form method="POST" action="{{ logout_url|default:'#' }}">
+                {% csrf_token %}
+                <button type="submit" class="nav-link logout">
+                    <span class="nav-icon">🚪</span> Logout
+                </button>
+            </form>
+        </div>
+
+    </aside>
+
+
+    <!-- ============ MAIN AREA ============ -->
+    <div class="main">
+
+        <!-- ---------- Header ---------- -->
+        <header class="topbar">
+            <h2>Business Overview</h2>
+
+            <a href="{{ profile_url|default:'#' }}" class="user-chip" title="View my profile">
+                <div class="avatar">
+                    {% if business_profile and business_profile.profile_image %}
+                        <img src="{{ business_profile.profile_image.url }}" alt="{{ company_name|default:user.username }}">
+                    {% else %}
+                        {{ user.username|slice:":1"|upper }}
+                    {% endif %}
+                </div>
+                <div class="user-meta">
+                    <strong>{{ user.get_full_name|default:user.username }}</strong>
+                    <span>{{ company_name|default:"Your Business" }}</span>
+                    {% if user.email %}<span>{{ user.email }}</span>{% endif %}
+                </div>
+            </a>
+        </header>
+
+
+        <main class="content">
+
+            {% if messages %}
+                <div style="margin-bottom: 18px;">
+                    {% for message in messages %}
+                        <div style="padding: 12px 16px; border-radius: 10px; font-weight: bold; font-size: 14px; background: #ecfdf3; color: #15803d; border: 1px solid #bbf0cf; margin-bottom: 8px;">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <!-- ---------- Welcome ---------- -->
+            <section class="welcome">
+                <div>
+                    <h1>Welcome back, {{ user.first_name|default:user.username }}!</h1>
+                    <p>Here is how <strong>{{ company_name|default:"your business" }}</strong> is performing.</p>
+                    <div class="date">{% now "l, j F Y" %}</div>
+                </div>
+
+                <a href="{{ add_sale_url|default:'#' }}" class="btn btn-light">+ Add Sales Record</a>
+            </section>
+
+
+            <!-- ---------- Business performance cards ---------- -->
+            <section class="section">
+                <div class="kpi-grid">
+
+                    <div class="card kpi">
+                        <p>Total Revenue</p>
+                        <h3>₹{{ total_revenue|default:0|floatformat:2 }}</h3>
+                        <small>All recorded sales</small>
+                    </div>
+
+                    <div class="card kpi">
+                        <p>Total Profit</p>
+                        <h3>₹{{ total_profit|default:0|floatformat:2 }}</h3>
+                        <small>Revenue minus cost</small>
+                    </div>
+
+                    <div class="card kpi">
+                        <p>Total Orders</p>
+                        <h3>{{ total_orders|default:0 }}</h3>
+                        <small>Customer orders placed</small>
+                    </div>
+
+                    <div class="card kpi">
+                        <p>Total Products</p>
+                        <h3>{{ total_products|default:0 }}</h3>
+                        <small>In your catalogue</small>
+                    </div>
+
+                </div>
+            </section>
+
+
+            <!-- ---------- Sales analytics ---------- -->
+            <section class="section">
+                <div class="section-head">
+                    <div>
+                        <h2>Sales Analytics</h2>
+                        <p>How revenue and profit are moving month by month.</p>
+                    </div>
+                </div>
+
+                <div class="chart-grid">
+
+                    <div class="card">
+                        <h3>Monthly Revenue Trend</h3>
+                        <p class="sub">Revenue for each month</p>
+                        {% if monthly_data %}
+                            <div class="chart-box" id="revenueChart">
+                                {% for m in monthly_data %}
+                                <div class="chart-col" title="{{ m.label }}: ₹{{ m.revenue|floatformat:2 }}">
+                                    <div class="bar" style="height: {{ m.revenue_pct }}%;"></div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <div class="chart-labels">
+                                {% for m in monthly_data %}
+                                    <span>{{ m.label }}</span>
+                                {% endfor %}
+                            </div>
+                            <p class="chart-note">Calculated from {{ total_sales_transactions }} sales record(s) across {{ monthly_data|length }} month(s).</p>
+                        {% else %}
+                            <div class="chart-empty" id="revenueChart">
+                                Insufficient data: add sales records to view monthly revenue trends.
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="card">
+                        <h3>Profit Trend</h3>
+                        <p class="sub">Net profit for each month</p>
+                        {% if monthly_data %}
+                            <div class="chart-box profit" id="profitChart">
+                                {% for m in monthly_data %}
+                                <div class="chart-col" title="{{ m.label }}: ₹{{ m.profit|floatformat:2 }}">
+                                    <div class="bar {% if m.is_loss %}loss{% endif %}" style="height: {{ m.profit_pct }}%;"></div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <div class="chart-labels">
+                                {% for m in monthly_data %}
+                                    <span>{{ m.label }}</span>
+                                {% endfor %}
+                            </div>
+                            <p class="chart-note">Green indicates net profit; red indicates net loss for the month.</p>
+                        {% else %}
+                            <div class="chart-empty" id="profitChart">
+                                Insufficient data: add sales records to view monthly profit trends.
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="card wide">
+                        <h3>Sales Performance</h3>
+                        <p class="sub">Units sold compared across months</p>
+                        {% if monthly_data %}
+                            <div class="chart-box performance" id="performanceChart">
+                                {% for m in monthly_data %}
+                                <div class="chart-col" title="{{ m.label }}: {{ m.units }} units ({{ m.transactions }} sales)">
+                                    <div class="bar" style="height: {{ m.units_pct }}%;"></div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <div class="chart-labels">
+                                {% for m in monthly_data %}
+                                    <span>{{ m.label }} ({{ m.units }})</span>
+                                {% endfor %}
+                            </div>
+                            <p class="chart-note">Total units sold across all periods: {{ total_units|default:0 }}.</p>
+                        {% else %}
+                            <div class="chart-empty" id="performanceChart">
+                                Insufficient data: add sales records to view sales performance over time.
+                            </div>
+                        {% endif %}
+                    </div>
+
+                </div>
+            </section>
+
+
+            <!-- ---------- Product performance ---------- -->
+            <section class="section">
+                <div class="section-head">
+                    <div>
+                        <h2>Product Performance</h2>
+                        <p>Which products and categories bring in the most.</p>
+                    </div>
+                    <a href="{{ products_url|default:'#' }}">View products</a>
+                </div>
+
+                <div class="product-grid">
+
+                    <!-- Top-performing products -->
+                    <div class="card">
+                        <h3>Top-Performing Products</h3>
+                        <p class="sub">Ranked by revenue</p>
+
+                        <ul class="rank-list">
+                            {% for product in top_products %}
+                            <li>
+                                <span class="name">{{ forloop.counter }}. {{ product.product_name }}</span>
+                                <span class="meta">
+                                    {{ product.units }} units<br>
+                                    ₹{{ product.revenue|floatformat:2 }}
+                                </span>
+                            </li>
+                            {% empty %}
+                            <li><span class="empty-note" style="width:100%">No product data yet.</span></li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+
+                    <!-- Product sales summary -->
+                    <div class="card">
+                        <h3>Product Sales Summary</h3>
+                        <p class="sub">A quick snapshot</p>
+
+                        <div class="summary-row">
+                            <span>Products in catalogue</span>
+                            <strong>{{ total_products|default:0 }}</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span>Best seller</span>
+                            <strong>{{ best_seller|default:"—" }}</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span>Average sale value</span>
+                            <strong>₹{{ avg_order_value|default:0|floatformat:2 }}</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span>Sales transactions</span>
+                            <strong>{{ total_sales_transactions|default:0 }}</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span>Customer orders</span>
+                            <strong>{{ total_orders|default:0 }}</strong>
+                        </div>
+                    </div>
+
+                    <!-- Category-wise performance -->
+                    <div class="card">
+                        <h3>Category-wise Performance</h3>
+                        <p class="sub">Share of revenue by category</p>
+
+                        {% for cat in category_performance %}
+                        <div class="cat-row">
+                            <div class="cat-top">
+                                <strong>{{ cat.category }}</strong>
+                                <span>₹{{ cat.revenue|floatformat:2 }}</span>
+                            </div>
+                            <div class="cat-track">
+                                <div class="cat-fill" style="width: {{ cat.share|default:0 }}%;"></div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="empty-note">No category data yet.</div>
+                        {% endfor %}
+                    </div>
+
+                </div>
+            </section>
+
+
+            <!-- ---------- Recent sales activity ---------- -->
+            <section class="section">
+                <div class="section-head">
+                    <div>
+                        <h2>Recent Sales Activity</h2>
+                        <p>Your latest sales records.</p>
+                    </div>
+                    <a href="{{ sales_url|default:'#' }}">View all sales</a>
+                </div>
+
+                <div class="table-box">
+                    <table>
+                        <tr>
+                            <th>Product Name</th>
+                            <th>Category</th>
+                            <th>Quantity</th>
+                            <th>Unit Price</th>
+                            <th>Total Sales</th>
+                            <th>Sale Date</th>
+                        </tr>
+
+                        {% for sale in sales|slice:":10" %}
+                        <tr>
+                            <td>{{ sale.product_name }}</td>
+                            <td>{{ sale.category }}</td>
+                            <td>{{ sale.quantity }}</td>
+                            <td>₹{{ sale.unit_price|floatformat:2 }}</td>
+                            <td>₹{{ sale.total_sales|floatformat:2 }}</td>
+                            <td>{{ sale.sale_date|date:"d M Y" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="empty">No sales records available.</td>
+                        </tr>
+                        {% endfor %}
+                    </table>
+                </div>
+            </section>
+
+
+            <!-- ---------- Business insights ---------- -->
+            <section class="section">
+                <div class="section-head">
+                    <div>
+                        <h2>Business Insights</h2>
+                        <p>What your numbers are telling you.</p>
+                    </div>
+                    <a href="{{ insights_url|default:'#' }}">All insights</a>
+                </div>
+
+                <div class="insight-grid">
+
+                    <div class="card insight">
+                        <div class="insight-icon">📈</div>
+                        <div>
+                            <h3>Revenue Trend</h3>
+                            <p>{{ insight_revenue|default:"Your revenue trend will appear here once enough monthly sales are recorded." }}</p>
+                        </div>
+                    </div>
+
+                    <div class="card insight">
+                        <div class="insight-icon">🏆</div>
+                        <div>
+                            <h3>Best-Performing Product</h3>
+                            <p>{{ insight_best_product|default:"Your best-selling product will be highlighted here." }}</p>
+                        </div>
+                    </div>
+
+                    <div class="card insight">
+                        <div class="insight-icon">🔄</div>
+                        <div>
+                            <h3>Change in Sales Performance</h3>
+                            <p>{{ insight_change|default:"Month-over-month changes in sales will be explained here." }}</p>
+                        </div>
+                    </div>
+
+                    <div class="card insight">
+                        <div class="insight-icon">🔍</div>
+                        <div>
+                            <h3>Important Business Pattern</h3>
+                            <p>{{ insight_pattern|default:"Patterns such as seasonal peaks or popular categories will be shown here." }}</p>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+</div>
+
+{% else %}
+
+<!-- Shown only if someone opens this page without being signed in.
+     Real protection belongs in the view (login_required), not in this template. -->
+<div class="signin-wrap">
+    <h1>Please sign in</h1>
+    <p>Your business workspace is private. Log in to see your overview.</p>
+    <a href="{{ login_url|default:'#' }}" class="btn btn-primary">Go to Login</a>
+</div>
+
+{% endif %}
+
+</body>
+</html>

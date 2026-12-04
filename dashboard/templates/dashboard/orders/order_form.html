@@ -1,0 +1,282 @@
+{% extends 'dashboard/base_workspace.html' %}
+
+{% block title %}{% if is_edit %}Edit Order #{{ order.id }}{% else %}Create Order{% endif %} | InsightHub{% endblock %}
+{% block header_title %}{% if is_edit %}Edit Order #{{ order.id }}{% else %}Create Order{% endif %}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .order-form-card { max-width: 960px; }
+    .items-table { width: 100%; min-width: 620px; border-collapse: collapse; margin-top: 10px; }
+    .items-table th { background: #f1f5ff; color: #172033; border-bottom: 1px solid #dbe2eb; }
+    .items-table td { padding: 10px 8px; border-bottom: 1px solid #eef1f6; }
+    .items-table select, .items-table input {
+        width: 100%;
+        padding: 8px 10px;
+        border: 1px solid #dbe2eb;
+        border-radius: 8px;
+        font-size: 14px;
+    }
+    .row-subtotal { font-weight: bold; color: #172033; white-space: nowrap; }
+    .delete-cell input[type="checkbox"] { display: none; }
+    .order-total-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 16px;
+        padding: 14px 18px;
+        background: #f8fafc;
+        border: 1px solid #dbe2eb;
+        border-radius: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{% if is_edit %}Edit Order #{{ order.id }}{% else %}Create Order{% endif %}</h1>
+        <p>{% if is_edit %}Update customer details, order status, or line items.{% else %}Add customer details and select one or more products.{% endif %}</p>
+    </div>
+    <div class="head-actions">
+        <a href="{% url 'orders' %}" class="btn btn-secondary">← Back to Orders</a>
+    </div>
+</div>
+
+{% if not has_products %}
+<div class="alert warning" style="margin-bottom: 20px;">
+    You don't have any products in your catalogue yet. Please <a href="{% url 'add_product' %}" style="text-decoration: underline;">add a product</a> before creating an order.
+</div>
+{% endif %}
+
+<div class="form-card order-form-card">
+    <form method="POST" id="orderForm">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert error" style="margin-bottom: 16px;">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <h3 style="margin: 0 0 14px;">Customer &amp; Order Details</h3>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.customer_name.id_for_label }}">Customer Name</label>
+                {{ form.customer_name }}
+                {{ form.customer_name.errors }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.order_date.id_for_label }}">Order Date</label>
+                {{ form.order_date }}
+                {{ form.order_date.errors }}
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.customer_email.id_for_label }}">Customer Email</label>
+                {{ form.customer_email }}
+                {{ form.customer_email.errors }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.customer_phone.id_for_label }}">Customer Phone</label>
+                {{ form.customer_phone }}
+                {{ form.customer_phone.errors }}
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.status.id_for_label }}">Order Status</label>
+                {{ form.status }}
+                {{ form.status.errors }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.notes.id_for_label }}">Notes</label>
+                {{ form.notes }}
+                {{ form.notes.errors }}
+            </div>
+        </div>
+
+        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 22px 0;">
+
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <h3 style="margin: 0;">Order Products</h3>
+            <button type="button" id="addItemBtn" class="btn btn-secondary btn-sm">+ Add Another Product</button>
+        </div>
+
+        {% if formset.non_form_errors %}
+            <div class="alert error" style="margin-top: 12px;">{{ formset.non_form_errors }}</div>
+        {% endif %}
+
+        {{ formset.management_form }}
+
+        <div style="overflow-x: auto;">
+            <table class="items-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th style="width: 110px;">Quantity</th>
+                        <th style="width: 150px;">Unit Price (₹)</th>
+                        <th style="width: 130px;">Subtotal</th>
+                        <th style="width: 90px;">Remove</th>
+                    </tr>
+                </thead>
+                <tbody id="itemsBody">
+                    {% for item_form in formset %}
+                    <tr class="item-row">
+                        <td>
+                            {{ item_form.id }}
+                            {{ item_form.product }}
+                            {{ item_form.product.errors }}
+                        </td>
+                        <td>
+                            {{ item_form.quantity }}
+                            {{ item_form.quantity.errors }}
+                        </td>
+                        <td>
+                            {{ item_form.unit_price }}
+                            {{ item_form.unit_price.errors }}
+                        </td>
+                        <td class="row-subtotal">₹0.00</td>
+                        <td class="delete-cell">
+                            {{ item_form.DELETE }}
+                            <button type="button" class="action-link delete-link remove-row-btn">Remove</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <template id="emptyItemTemplate">
+            <tr class="item-row">
+                <td>
+                    {{ formset.empty_form.id }}
+                    {{ formset.empty_form.product }}
+                </td>
+                <td>{{ formset.empty_form.quantity }}</td>
+                <td>{{ formset.empty_form.unit_price }}</td>
+                <td class="row-subtotal">₹0.00</td>
+                <td class="delete-cell">
+                    {{ formset.empty_form.DELETE }}
+                    <button type="button" class="action-link delete-link remove-row-btn">Remove</button>
+                </td>
+            </tr>
+        </template>
+
+        <div class="order-total-bar">
+            <span style="color: #64748b; font-size: 14px;">Calculated automatically on save</span>
+            <strong style="font-size: 18px;">Estimated Total: <span id="orderTotalDisplay" style="color: #3563e9;">₹0.00</span></strong>
+        </div>
+
+        <div class="form-actions" style="margin-top: 22px;">
+            <button type="submit" class="btn btn-primary">
+                {% if is_edit %}Save Order Changes{% else %}Create Order{% endif %}
+            </button>
+            <a href="{% url 'orders' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+{{ product_prices|json_script:"product-prices-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const pricesEl = document.getElementById("product-prices-data");
+    const productPrices = pricesEl ? JSON.parse(pricesEl.textContent) : {};
+    const prefix = "{{ formset.prefix }}";
+    const totalFormsInput = document.getElementById("id_" + prefix + "-TOTAL_FORMS");
+    const itemsBody = document.getElementById("itemsBody");
+    const addItemBtn = document.getElementById("addItemBtn");
+    const emptyTemplate = document.getElementById("emptyItemTemplate");
+    const totalDisplay = document.getElementById("orderTotalDisplay");
+
+    function updateTotals() {
+        let grandTotal = 0;
+        itemsBody.querySelectorAll("tr.item-row").forEach(function (row) {
+            if (row.style.display === "none") return;
+            const delBox = row.querySelector('input[type="checkbox"][name$="-DELETE"]');
+            if (delBox && delBox.checked) {
+                row.style.display = "none";
+                return;
+            }
+            const qty = parseFloat((row.querySelector(".item-qty") || {}).value) || 0;
+            const price = parseFloat((row.querySelector(".item-price") || {}).value) || 0;
+            const subtotal = qty * price;
+            grandTotal += subtotal;
+            const cell = row.querySelector(".row-subtotal");
+            if (cell) cell.textContent = "₹" + subtotal.toFixed(2);
+        });
+        if (totalDisplay) totalDisplay.textContent = "₹" + grandTotal.toFixed(2);
+    }
+
+    function bindRow(row) {
+        const productSelect = row.querySelector('select[name$="-product"]');
+        const qtyInput = row.querySelector(".item-qty");
+        const priceInput = row.querySelector(".item-price");
+        const removeBtn = row.querySelector(".remove-row-btn");
+        const delBox = row.querySelector('input[type="checkbox"][name$="-DELETE"]');
+
+        if (productSelect && priceInput) {
+            productSelect.addEventListener("change", function () {
+                const defaultPrice = productPrices[productSelect.value];
+                if (defaultPrice !== undefined) {
+                    priceInput.value = defaultPrice;
+                }
+                if (qtyInput && !qtyInput.value) {
+                    qtyInput.value = 1;
+                }
+                updateTotals();
+            });
+        }
+
+        if (qtyInput) qtyInput.addEventListener("input", updateTotals);
+        if (priceInput) priceInput.addEventListener("input", updateTotals);
+
+        if (removeBtn) {
+            removeBtn.addEventListener("click", function () {
+                const visibleRows = Array.from(itemsBody.querySelectorAll("tr.item-row")).filter(
+                    (r) => r.style.display !== "none"
+                );
+                if (visibleRows.length <= 1) {
+                    if (productSelect) productSelect.value = "";
+                    if (qtyInput) qtyInput.value = "";
+                    if (priceInput) priceInput.value = "";
+                    updateTotals();
+                    return;
+                }
+                if (delBox) {
+                    delBox.checked = true;
+                }
+                row.style.display = "none";
+                updateTotals();
+            });
+        }
+    }
+
+    if (addItemBtn && emptyTemplate && totalFormsInput) {
+        addItemBtn.addEventListener("click", function () {
+            const index = parseInt(totalFormsInput.value, 10);
+            const html = emptyTemplate.innerHTML.replace(/__prefix__/g, index);
+            const temp = document.createElement("tbody");
+            temp.innerHTML = html.trim();
+            const newRow = temp.firstElementChild;
+            itemsBody.appendChild(newRow);
+            totalFormsInput.value = index + 1;
+            bindRow(newRow);
+            updateTotals();
+        });
+    }
+
+    itemsBody.querySelectorAll("tr.item-row").forEach(bindRow);
+    updateTotals();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,436 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>InsightHub | Business Analytics</title>
+
+    <!-- InsightHub CSS -->
+    <link rel="stylesheet" href="{% static 'dashboard/css/style.css' %}">
+</head>
+
+<body>
+
+    <!-- Navigation -->
+    <header class="navbar">
+
+        <a href="{% url 'home' %}" class="logo">
+            <div class="logo-icon">↗</div>
+            <span>Insight<span class="logo-highlight">Hub</span></span>
+        </a>
+
+        <nav>
+            <a href="#home">Home</a>
+            <a href="#features">Features</a>
+            <a href="#about">About</a>
+        </nav>
+
+        <div class="nav-buttons">
+            <a href="{% url 'login' %}" class="login">Login</a>
+            <a href="{% url 'signup' %}" class="signup">Sign Up</a>
+        </div>
+
+    </header>
+
+    {% if messages %}
+        <div class="django-messages" style="max-width: 1100px; margin: 16px auto 0; padding: 0 8%;">
+            {% for message in messages %}
+                <div class="django-alert {{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+
+    <!-- Hero Section -->
+    <section class="hero" id="home">
+
+        <div class="hero-content">
+
+            <div class="badge">
+                ● BUSINESS ANALYTICS &amp; DECISION SUPPORT
+            </div>
+
+            <h1>
+                Turn Your Business Data
+                <span>Into Better Decisions</span>
+            </h1>
+
+            <p>
+                Understand your sales, customers, and business
+                performance through simple and meaningful analytics.
+            </p>
+
+            <div class="hero-buttons">
+                <a href="{% url 'signup' %}" class="primary-btn">
+                    Get Started →
+                </a>
+
+                <a href="#features" class="secondary-btn">
+                    Explore Features
+                </a>
+            </div>
+
+        </div>
+
+
+        <!-- Dashboard Preview -->
+        <div class="dashboard">
+
+            <div class="dashboard-top">
+
+                <div>
+                    <small>BUSINESS OVERVIEW</small>
+                    <h3>Analytics Dashboard</h3>
+                </div>
+
+                <div class="status">
+                    ● Live
+                </div>
+
+            </div>
+
+
+            <div class="stats">
+
+                <div class="stat-card">
+                    <p>Total Revenue</p>
+                    <h3>₹12.4L</h3>
+                    <span>↑ 12.5%</span>
+                </div>
+
+                <div class="stat-card">
+                    <p>Total Orders</p>
+                    <h3>4,832</h3>
+                    <span>↑ 8.2%</span>
+                </div>
+
+                <div class="stat-card">
+                    <p>Customers</p>
+                    <h3>2,641</h3>
+                    <span>↑ 5.4%</span>
+                </div>
+
+            </div>
+
+
+            <div class="chart-card">
+
+                <div class="chart-header">
+
+                    <div>
+                        <p>Revenue Overview</p>
+                        <h4>₹12.4L</h4>
+                    </div>
+
+                    <span>Last 6 Months</span>
+
+                </div>
+
+
+                <div class="chart">
+
+                    <div class="bar" style="height: 45%;"></div>
+                    <div class="bar" style="height: 58%;"></div>
+                    <div class="bar" style="height: 52%;"></div>
+                    <div class="bar" style="height: 70%;"></div>
+                    <div class="bar" style="height: 65%;"></div>
+                    <div class="bar" style="height: 88%;"></div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- Features -->
+    <section class="features" id="features">
+
+        <div class="section-heading">
+
+            <div class="badge">
+                ● FEATURES
+            </div>
+
+            <h2>
+                Everything You Need to
+                <span>Understand Your Business</span>
+            </h2>
+
+            <p>
+                Turn complex business data into clear,
+                actionable information.
+            </p>
+
+        </div>
+
+
+        <div class="feature-grid">
+
+            <div class="feature-card">
+
+                <div class="feature-icon">📊</div>
+
+                <h3>Sales Analytics</h3>
+
+                <p>
+                    Track revenue, orders, profit,
+                    and overall sales performance.
+                </p>
+
+                <a href="{% url 'sales' %}">Explore →</a>
+
+            </div>
+
+
+            <div class="feature-card">
+
+                <div class="feature-icon">👥</div>
+
+                <h3>Customer Insights</h3>
+
+                <p>
+                    Understand customer behavior
+                    and purchasing patterns.
+                </p>
+
+                <a href="#about">Explore →</a>
+
+            </div>
+
+
+            <div class="feature-card">
+
+                <div class="feature-icon">📈</div>
+
+                <h3>Business Performance</h3>
+
+                <p>
+                    Monitor important KPIs and
+                    changes in business performance.
+                </p>
+
+                <a href="#about">Explore →</a>
+
+            </div>
+
+
+            <div class="feature-card">
+
+                <div class="feature-icon">💡</div>
+
+                <h3>Decision Support</h3>
+
+                <p>
+                    Turn business data into clear
+                    and meaningful insights.
+                </p>
+
+                <a href="#about">Explore →</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- Analytics Preview -->
+    <section class="analytics-preview" id="about">
+
+        <div class="preview-content">
+
+            <div class="badge">
+                ● ANALYTICS
+            </div>
+
+            <h2>
+                From Numbers to
+                <span>Meaningful Insights</span>
+            </h2>
+
+            <p>
+                InsightHub brings your important business
+                metrics together so you can understand
+                performance and identify opportunities.
+            </p>
+
+            <ul>
+                <li>✓ Monitor key business KPIs</li>
+                <li>✓ Understand sales trends</li>
+                <li>✓ Analyze customer behavior</li>
+                <li>✓ Identify important business patterns</li>
+            </ul>
+
+        </div>
+
+
+        <div class="mini-dashboard">
+
+            <h3>Performance Overview</h3>
+
+            <div class="mini-stats">
+
+                <div>
+                    <small>Revenue</small>
+                    <strong>₹12.4L</strong>
+                </div>
+
+                <div>
+                    <small>Profit</small>
+                    <strong>₹2.8L</strong>
+                </div>
+
+            </div>
+
+            <div class="line-chart">
+                <div></div>
+                <div></div>
+                <div></div>
+                <div></div>
+                <div></div>
+                <div></div>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- Business Insights -->
+    <section class="insights">
+
+        <div class="section-heading">
+
+            <div class="badge">
+                ● BUSINESS INSIGHTS
+            </div>
+
+            <h2>
+                Don't Just See the Data.
+                <span>Understand It.</span>
+            </h2>
+
+            <p>
+                InsightHub helps businesses understand
+                what is happening and identify important patterns.
+            </p>
+
+        </div>
+
+
+        <div class="insight-grid">
+
+            <div class="insight-card">
+
+                <div class="insight-number">01</div>
+
+                <h3>Revenue Increased</h3>
+
+                <p>
+                    Revenue increased by 12.5% compared
+                    with the previous month.
+                </p>
+
+            </div>
+
+
+            <div class="insight-card">
+
+                <div class="insight-number">02</div>
+
+                <h3>Top Region</h3>
+
+                <p>
+                    The South region contributed the
+                    highest share of total revenue.
+                </p>
+
+            </div>
+
+
+            <div class="insight-card">
+
+                <div class="insight-number">03</div>
+
+                <h3>Top Product</h3>
+
+                <p>
+                    Product A generated the highest
+                    number of sales this month.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- Call To Action -->
+    <section class="cta">
+
+        <h2>Make Better Decisions With Your Data</h2>
+
+        <p>
+            Turn your business data into clear insights
+            and understand what matters most.
+        </p>
+
+        <a href="{% url 'signup' %}" class="primary-btn">
+            Get Started →
+        </a>
+
+    </section>
+
+
+    <!-- Footer -->
+    <footer>
+
+        <div class="footer-brand">
+
+            <a href="{% url 'home' %}" class="logo">
+                <div class="logo-icon">↗</div>
+                <span>Insight<span class="logo-highlight">Hub</span></span>
+            </a>
+
+            <p>Business analytics made simple.</p>
+
+        </div>
+
+
+        <div class="footer-links">
+
+            <div>
+                <h4>Product</h4>
+
+                <a href="#features">Features</a>
+                <a href="#about">Analytics</a>
+                <a href="#about">Insights</a>
+            </div>
+
+            <div>
+                <h4>Company</h4>
+
+                <a href="#about">About</a>
+                <a href="#">Contact</a>
+            </div>
+
+        </div>
+
+
+        <div class="copyright">
+            © 2026 InsightHub. All rights reserved.
+        </div>
+
+    </footer>
+
+</body>
+</html>

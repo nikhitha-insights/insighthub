@@ -1,0 +1,462 @@
+{% load l10n %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Analytics | InsightHub</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background-color: #ffffff;
+            color: #172033;
+            line-height: 1.5;
+        }
+
+        a { color: #3563e9; }
+
+        /* ---------- Header ---------- */
+        header {
+            background-color: #3563e9;
+            color: white;
+            padding: 18px 40px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .brand-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .brand h2 { margin: 0; font-size: 21px; }
+
+        /* ---------- Page layout ---------- */
+        .container {
+            max-width: 1100px;
+            margin: 35px auto 60px;
+            padding: 0 20px;
+        }
+
+        .page-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 28px;
+        }
+
+        h1 { margin: 0 0 6px; font-size: 32px; }
+
+        .description { margin: 0; color: #64748b; }
+
+        .btn {
+            display: inline-block;
+            padding: 11px 20px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            font-size: 15px;
+            font-weight: bold;
+            text-decoration: none;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-primary {
+            background-color: #3563e9;
+            color: white;
+            box-shadow: 0 4px 12px rgba(53, 99, 233, 0.25);
+        }
+
+        .btn-primary:hover { background-color: #2a51c4; }
+
+        /* ---------- KPI cards ---------- */
+        .kpi-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            flex: 1;
+            min-width: 220px;
+            background: white;
+            border: 1px solid #dbe2eb;
+            border-top: 4px solid #3563e9;
+            border-radius: 14px;
+            padding: 20px 25px;
+            box-shadow: 0 6px 18px rgba(30, 50, 90, 0.08);
+        }
+
+        .card p {
+            margin: 0;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .card h3 {
+            margin: 6px 0 0;
+            font-size: 30px;
+            color: #3563e9;
+        }
+
+        /* ---------- Table ---------- */
+        .table-box {
+            overflow-x: auto;
+            border: 1px solid #dbe2eb;
+            border-radius: 14px;
+            box-shadow: 0 6px 18px rgba(30, 50, 90, 0.08);
+        }
+
+        table {
+            width: 100%;
+            min-width: 900px;
+            border-collapse: collapse;
+        }
+
+        th {
+            background-color: #3563e9;
+            color: white;
+            text-align: left;
+            padding: 14px 12px;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 15px;
+        }
+
+        tr:last-child td { border-bottom: none; }
+
+        tr:hover td { background-color: #f1f5ff; }
+
+        /* Profit colours */
+        .profit { color: #16a34a; font-weight: bold; }
+        .loss   { color: #dc2626; font-weight: bold; }
+
+        /* Edit / Delete links */
+        .action-link {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+
+        .edit-link { color: #3563e9; background: #eef3ff; }
+        .edit-link:hover { background: #dbe6ff; }
+
+        .delete-link { color: #dc2626; background: #fef2f2; }
+        .delete-link:hover { background: #fee2e2; }
+
+        /* Empty state */
+        .empty {
+            text-align: center;
+            color: #64748b;
+            padding: 50px 20px;
+            font-size: 16px;
+        }
+
+        tr:hover td.empty { background-color: white; }
+
+        /* Keyboard focus */
+        a:focus-visible, .btn:focus-visible {
+            outline: 3px solid #93b0f5;
+            outline-offset: 2px;
+        }
+
+        /* ---------- Pagination ---------- */
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding: 16px 24px;
+            background-color: #f8fafc;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .pagination-info {
+            font-size: 14px;
+            color: #64748b;
+        }
+
+        .pagination-wrapper {
+            display: flex;
+        }
+
+        .pagination {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .page-number,
+        .page-arrow,
+        .page-ellipsis {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 38px;
+            height: 38px;
+            padding: 0 10px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            color: #475569;
+            text-decoration: none;
+            user-select: none;
+            transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+        }
+
+        /* Numbers and arrows share a light outlined look */
+        .page-number,
+        .page-arrow {
+            background: #ffffff;
+            border: 1px solid #dbe2eb;
+        }
+
+        .page-number:hover,
+        .page-arrow:hover {
+            background-color: #eef3ff;
+            border-color: #3563e9;
+            color: #3563e9;
+        }
+
+        /* Current page */
+        .page-number.active {
+            background-color: #3563e9;
+            border-color: #3563e9;
+            color: #ffffff;
+            box-shadow: 0 4px 10px rgba(53, 99, 233, 0.3);
+        }
+
+        /* Dots */
+        .page-ellipsis {
+            min-width: 24px;
+            padding: 0;
+            color: #94a3b8;
+            letter-spacing: 2px;
+        }
+
+        /* Disabled arrow */
+        .page-arrow.disabled {
+            background-color: #f1f5f9;
+            border-color: #e5e7eb;
+            color: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        .page-arrow.disabled:hover {
+            background-color: #f1f5f9;
+            border-color: #e5e7eb;
+            color: #cbd5e1;
+        }
+
+        a.page-number:focus-visible,
+        a.page-arrow:focus-visible {
+            outline: 3px solid #93b0f5;
+            outline-offset: 2px;
+        }
+
+        /* ---------- Responsive ---------- */
+        @media (max-width: 650px) {
+            header { padding: 16px 20px; }
+            h1 { font-size: 26px; }
+            .page-top { align-items: stretch; }
+            .btn { text-align: center; width: 100%; }
+            .card { min-width: 100%; }
+
+            .pagination-container {
+                flex-direction: column;
+                padding: 16px;
+            }
+            .page-number, .page-arrow {
+                min-width: 34px;
+                height: 34px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="brand">
+            <div class="brand-icon">↗</div>
+            <h2>InsightHub</h2>
+        </div>
+    </header>
+
+    <div class="container">
+
+        <div class="page-top">
+            <div>
+                <h1>Sales Analytics</h1>
+                <p class="description">
+                    View total sales and profit for each sales record.
+                </p>
+            </div>
+
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <a href="{% url 'business_overview' %}" class="btn" style="background: white; color: #334155; border-color: #dbe2eb;">← Dashboard</a>
+                <!-- Add Sales Record button -->
+                <a href="{% url 'add_sale' %}" class="btn btn-primary">+ Add Sales Record</a>
+            </div>
+        </div>
+
+        {% if messages %}
+            <div style="margin-bottom: 20px;">
+                {% for message in messages %}
+                    <div style="padding: 12px 16px; border-radius: 10px; font-weight: bold; font-size: 14px; background: #ecfdf3; color: #15803d; border: 1px solid #bbf0cf; margin-bottom: 8px;">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- KPI cards -->
+        <div class="kpi-row">
+
+            <div class="card">
+                <p>Total Sales</p>
+                <h3>₹{{ totals.sales|floatformat:2 }}</h3>
+            </div>
+
+            <div class="card">
+                <p>Units Sold</p>
+                <h3>{{ totals.units }}</h3>
+            </div>
+
+            <div class="card">
+                <p>Total Profit</p>
+                <h3>₹{{ totals.profit|floatformat:2 }}</h3>
+            </div>
+
+        </div>
+
+        <!-- Sales and profit table -->
+        <div class="table-box">
+
+            <table>
+                <tr>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Quantity</th>
+                    <th>Unit Price</th>
+                    <th>Unit Cost</th>
+                    <th>Total Sales</th>
+                    <th>Profit</th>
+                    <th>Sale Date</th>
+                    <th>Actions</th>
+                </tr>
+
+                {% for sale in sales %}
+                <tr>
+                    <td>{{ sale.product_name }}</td>
+                    <td>{{ sale.category }}</td>
+                    <td>{{ sale.quantity }}</td>
+                    <td>₹{{ sale.unit_price|floatformat:2 }}</td>
+                    <td>₹{{ sale.unit_cost|floatformat:2 }}</td>
+                    <td>₹{{ sale.total_sales|floatformat:2 }}</td>
+
+                    {% if sale.profit < 0 %}
+                        <td class="loss">₹{{ sale.profit|floatformat:2 }}</td>
+                    {% else %}
+                        <td class="profit">₹{{ sale.profit|floatformat:2 }}</td>
+                    {% endif %}
+
+                    <td>{{ sale.sale_date|date:"d M Y" }}</td>
+
+                    <!-- Edit and Delete actions -->
+                    <td>
+                        <a href="{% url 'edit_sale' sale.id %}" class="action-link edit-link">Edit</a>
+                        <a href="{% url 'delete_sale' sale.id %}" class="action-link delete-link">Delete</a>
+                    </td>
+                </tr>
+
+                {% empty %}
+                <tr>
+                    <td colspan="9" class="empty">
+                        No sales records available.
+                    </td>
+                </tr>
+                {% endfor %}
+
+            </table>
+
+            <!-- Pagination -->
+            {% if page_obj.paginator.count > 0 %}
+            <div class="pagination-container">
+
+                <div class="pagination-info">
+                    Showing
+                    {{ page_obj.start_index }}–{{ page_obj.end_index }}
+                    of {{ page_obj.paginator.count }} records
+                </div>
+
+                <div class="pagination-wrapper">
+                    <div class="pagination">
+
+                        <!-- Previous Button -->
+                        {% if page_obj.has_previous %}
+                            <a href="?page={{ page_obj.previous_page_number }}" class="page-arrow">&#10094;</a>
+                        {% else %}
+                            <span class="page-arrow disabled">&#10094;</span>
+                        {% endif %}
+
+                        <!-- Page Numbers -->
+                        {% for num in page_range %}
+                            {% if num == page_obj.number %}
+                                <span class="page-number active">{{ num }}</span>
+                            {% elif num == '…' %}
+                                <span class="page-ellipsis">...</span>
+                            {% else %}
+                                <a href="?page={{ num }}" class="page-number">{{ num }}</a>
+                            {% endif %}
+                        {% endfor %}
+
+                        <!-- Next Button -->
+                        {% if page_obj.has_next %}
+                            <a href="?page={{ page_obj.next_page_number }}" class="page-arrow">&#10095;</a>
+                        {% else %}
+                            <span class="page-arrow disabled">&#10095;</span>
+                        {% endif %}
+
+                    </div>   <!-- closes .pagination -->
+                </div>       <!-- closes .pagination-wrapper -->
+
+            </div>           <!-- closes .pagination-container -->
+            {% endif %}
+
+        </div>               <!-- closes .table-box -->
+
+    </div>                   <!-- closes .container -->
+
+</body>
+</html>

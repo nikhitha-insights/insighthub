@@ -1,0 +1,38 @@
+{% extends 'dashboard/base_workspace.html' %}
+
+{% block title %}Delete Supplier | InsightHub{% endblock %}
+{% block header_title %}Delete Supplier{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Delete Supplier</h1>
+        <p>Confirm removal of this vendor from your directory.</p>
+    </div>
+</div>
+
+<div class="form-card danger">
+    <p style="margin-top: 0; font-size: 16px;">
+        Are you sure you want to delete <strong>{{ supplier.supplier_name }}</strong>? Any products linked to this supplier will remain in your catalogue without a supplier assigned.
+    </p>
+
+    <div class="detail-grid" style="margin: 18px 0 22px;">
+        <div class="detail-item">
+            <small>Contact Person</small>
+            <strong>{{ supplier.contact_person|default:"—" }}</strong>
+        </div>
+        <div class="detail-item">
+            <small>Email</small>
+            <strong>{{ supplier.email|default:"—" }}</strong>
+        </div>
+    </div>
+
+    <form method="POST">
+        {% csrf_token %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-danger">Yes, Delete Supplier</button>
+            <a href="{% url 'suppliers' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
