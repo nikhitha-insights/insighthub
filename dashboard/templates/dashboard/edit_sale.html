@@ -1,301 +1,162 @@
-{% load l10n %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Sales Record | InsightHub</title>
+{% extends 'dashboard/base_workspace.html' %}
 
-    <style>
-        * { box-sizing: border-box; }
+{% block title %}Edit Sales Record | InsightHub{% endblock %}
+{% block header_title %}Edit Sales Record{% endblock %}
 
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            background-color: #ffffff;
-            color: #172033;
-            line-height: 1.5;
-        }
+{% block extra_css %}
+<style>
+    .live-calc-bar {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        padding: 14px 16px;
+        margin: 18px 0 6px;
+        border-radius: 12px;
+        background: var(--ih-surface-muted);
+        border: 1px solid var(--ih-border);
+    }
+    .live-calc-bar small {
+        display: block;
+        font-size: 11.5px;
+        color: var(--ih-muted);
+    }
+    .live-calc-bar strong {
+        font-size: 18px;
+        color: var(--ih-text);
+    }
+</style>
+{% endblock %}
 
-        a { color: #3563e9; }
-
-        header {
-            background-color: #3563e9;
-            color: white;
-            padding: 18px 40px;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            max-width: 1100px;
-            margin: 0 auto;
-        }
-
-        .brand-icon {
-            width: 34px;
-            height: 34px;
-            border-radius: 9px;
-            background: rgba(255, 255, 255, 0.2);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 20px;
-        }
-
-        .brand h2 { margin: 0; font-size: 21px; }
-
-        .container {
-            max-width: 640px;
-            margin: 35px auto 60px;
-            padding: 0 20px;
-        }
-
-        h1 { margin: 0 0 6px; font-size: 30px; }
-
-        .description { margin: 0 0 24px; color: #64748b; }
-
-        .form-card {
-            background: white;
-            border: 1px solid #dbe2eb;
-            border-top: 4px solid #3563e9;
-            border-radius: 14px;
-            padding: 30px;
-            box-shadow: 0 6px 18px rgba(30, 50, 90, 0.08);
-        }
-
-        .form-group { margin-bottom: 20px; }
-
-        .form-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 6px;
-            font-size: 14px;
-            font-weight: bold;
-            color: #172033;
-        }
-
-        input {
-            width: 100%;
-            padding: 11px 14px;
-            border: 1px solid #dbe2eb;
-            border-radius: 8px;
-            font-size: 15px;
-            font-family: Arial, sans-serif;
-            color: #172033;
-            background: white;
-            transition: 0.2s;
-        }
-
-        input:hover { border-color: #b9c8fb; }
-
-        input:focus {
-            outline: none;
-            border-color: #3563e9;
-            box-shadow: 0 0 0 3px rgba(53, 99, 233, 0.18);
-        }
-
-        .form-errors {
-            background: #fff1f2;
-            color: #be123c;
-            border: 1px solid #fecdd3;
-            border-radius: 8px;
-            padding: 12px 16px;
-            margin-bottom: 20px;
-            font-size: 14px;
-        }
-
-        .form-errors p {
-            margin: 0 0 6px;
-            font-weight: bold;
-        }
-
-        .form-errors ul {
-            margin: 0;
-            padding-left: 20px;
-        }
-
-        .form-actions {
-            display: flex;
-            align-items: center;
-            gap: 20px;
-            flex-wrap: wrap;
-            margin-top: 8px;
-        }
-
-        .btn {
-            display: inline-block;
-            padding: 12px 24px;
-            border-radius: 8px;
-            border: 1px solid transparent;
-            font-size: 15px;
-            font-weight: bold;
-            font-family: Arial, sans-serif;
-            text-decoration: none;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-
-        .btn-primary {
-            background-color: #3563e9;
-            color: white;
-            box-shadow: 0 4px 12px rgba(53, 99, 233, 0.25);
-        }
-
-        .btn-primary:hover { background-color: #2a51c4; }
-
-        .back-link {
-            font-size: 14px;
-            font-weight: bold;
-            text-decoration: none;
-        }
-
-        .back-link:hover { text-decoration: underline; }
-
-        a:focus-visible, .btn:focus-visible {
-            outline: 3px solid #93b0f5;
-            outline-offset: 2px;
-        }
-
-        @media (max-width: 650px) {
-            header { padding: 16px 20px; }
-            h1 { font-size: 26px; }
-            .form-card { padding: 22px 18px; }
-            .form-row { grid-template-columns: 1fr; gap: 0; }
-            .btn { width: 100%; text-align: center; }
-            .form-actions {
-                flex-direction: column;
-                align-items: stretch;
-                gap: 14px;
-                text-align: center;
-            }
-        }
-    </style>
-</head>
-
-<body>
-
-    <header>
-        <div class="brand">
-            <div class="brand-icon">↗</div>
-            <h2>InsightHub</h2>
-        </div>
-    </header>
-
-    <div class="container">
-
+{% block content %}
+<div class="page-head motion-stagger">
+    <div>
         <h1>Edit Sales Record</h1>
-        <p class="description">
-            Update the details of this sale and save your changes.
-        </p>
-
-        <div class="form-card">
-
-            <form method="POST">
-                {% csrf_token %}
-
-                {% if form.errors %}
-                    <div class="form-errors">
-                        <p>Please correct the following errors:</p>
-                        {{ form.errors }}
-                    </div>
-                {% endif %}
-
-                <div class="form-group">
-                    <label for="product_name">Product Name</label>
-                    <input
-                        type="text"
-                        id="product_name"
-                        name="product_name"
-                        value="{{ form.product_name.value|default:sale.product_name }}"
-                        required
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="category">Category</label>
-                    <input
-                        type="text"
-                        id="category"
-                        name="category"
-                        value="{{ form.category.value|default:sale.category }}"
-                        required
-                    >
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="quantity">Quantity</label>
-                        <input
-                            type="number"
-                            id="quantity"
-                            name="quantity"
-                            value="{{ form.quantity.value|default:sale.quantity|unlocalize }}"
-                            min="1"
-                            required
-                        >
-                    </div>
-
-                    <div class="form-group">
-                        <label for="sale_date">Sale Date</label>
-                        <input
-                            type="date"
-                            id="sale_date"
-                            name="sale_date"
-                            value="{% if form.is_bound %}{{ form.sale_date.value|default:'' }}{% else %}{{ sale.sale_date|date:'Y-m-d' }}{% endif %}"
-                            required
-                        >
-                    </div>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="unit_price">Unit Price (₹)</label>
-                        <input
-                            type="number"
-                            id="unit_price"
-                            name="unit_price"
-                            value="{{ form.unit_price.value|default:sale.unit_price|unlocalize }}"
-                            min="0.01"
-                            step="0.01"
-                            required
-                        >
-                    </div>
-
-                    <div class="form-group">
-                        <label for="unit_cost">Unit Cost (₹)</label>
-                        <input
-                            type="number"
-                            id="unit_cost"
-                            name="unit_cost"
-                            value="{{ form.unit_cost.value|default:sale.unit_cost|unlocalize }}"
-                            min="0"
-                            step="0.01"
-                            required
-                        >
-                    </div>
-                </div>
-
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">
-                        Save Changes
-                    </button>
-
-                    <a href="{% url 'sales' %}" class="back-link">
-                        Cancel and Return to Dashboard
-                    </a>
-                </div>
-
-            </form>
-
-        </div>
+        <p>Update quantity or date while preserving historical transaction pricing.</p>
     </div>
+    <div class="head-actions">
+        <a href="{% url 'sales' %}" class="btn btn-secondary">← Back to Sales</a>
+    </div>
+</div>
 
-</body>
-</html>
+<div class="form-card motion-stagger">
+    <form method="POST">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert error" style="margin-bottom: 16px;">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="form-group">
+            <label for="{{ form.product.id_for_label }}">Catalogue Product</label>
+            {{ form.product }}
+            {{ form.product.errors }}
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.product_name.id_for_label }}">Product Name</label>
+                {{ form.product_name }}
+                {{ form.product_name.errors }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.category.id_for_label }}">Category</label>
+                {{ form.category }}
+                {{ form.category.errors }}
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.quantity.id_for_label }}">Quantity</label>
+                {{ form.quantity }}
+                {{ form.quantity.errors }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.sale_date.id_for_label }}">Sale Date</label>
+                {{ form.sale_date }}
+                {{ form.sale_date.errors }}
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.unit_price.id_for_label }}">Unit Price (₹)</label>
+                {{ form.unit_price }}
+                {{ form.unit_price.errors }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.unit_cost.id_for_label }}">Unit Cost (₹)</label>
+                {{ form.unit_cost }}
+                {{ form.unit_cost.errors }}
+            </div>
+        </div>
+
+        <div class="live-calc-bar">
+            <div>
+                <small>Estimated Total Revenue</small>
+                <strong id="calcRevenue" style="color: var(--ih-primary);">₹0.00</strong>
+            </div>
+            <div>
+                <small>Estimated Net Profit</small>
+                <strong id="calcProfit" style="color: var(--ih-emerald-dark);">₹0.00</strong>
+            </div>
+        </div>
+
+        <div class="form-actions" style="margin-top: 20px;">
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+            <a href="{% url 'sales' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+{{ product_data|json_script:"sales-product-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const productsElement = document.getElementById("sales-product-data");
+    const productData = productsElement ? JSON.parse(productsElement.textContent) : {};
+    const productSelect = document.getElementById("id_product");
+    const qtyInput = document.getElementById("id_quantity");
+    const priceInput = document.getElementById("id_unit_price");
+    const costInput = document.getElementById("id_unit_cost");
+    const revOut = document.getElementById("calcRevenue");
+    const profOut = document.getElementById("calcProfit");
+
+    function updatePreview() {
+        const q = parseFloat((qtyInput && qtyInput.value) || 0) || 0;
+        const p = parseFloat((priceInput && priceInput.value) || 0) || 0;
+        const c = parseFloat((costInput && costInput.value) || 0) || 0;
+        const rev = q * p;
+        const prof = q * (p - c);
+        if (revOut) revOut.textContent = "₹" + rev.toFixed(2);
+        if (profOut) {
+            profOut.textContent = "₹" + prof.toFixed(2);
+            profOut.style.color = prof < 0 ? "var(--ih-danger-dark)" : "var(--ih-emerald-dark)";
+        }
+    }
+
+    if (productSelect) {
+        productSelect.addEventListener("change", function () {
+            const product = productData[productSelect.value];
+            if (product) {
+                document.getElementById("id_product_name").value = product.product_name;
+                document.getElementById("id_category").value = product.category;
+                if (priceInput) priceInput.value = product.unit_price;
+                if (costInput) costInput.value = product.unit_cost;
+            }
+            updatePreview();
+        });
+    }
+
+    [qtyInput, priceInput, costInput].forEach(function (el) {
+        if (el) el.addEventListener("input", updatePreview);
+    });
+    updatePreview();
+})();
+</script>
+{% endblock %}

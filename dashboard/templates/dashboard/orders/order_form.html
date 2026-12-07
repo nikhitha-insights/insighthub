@@ -7,16 +7,18 @@
 <style>
     .order-form-card { max-width: 960px; }
     .items-table { width: 100%; min-width: 620px; border-collapse: collapse; margin-top: 10px; }
-    .items-table th { background: #f1f5ff; color: #172033; border-bottom: 1px solid #dbe2eb; }
-    .items-table td { padding: 10px 8px; border-bottom: 1px solid #eef1f6; }
+    .items-table th { background: var(--ih-surface-muted); color: var(--ih-muted); border-bottom: 1px solid var(--ih-border); }
+    .items-table td { padding: 10px 8px; border-bottom: 1px solid var(--ih-border); }
     .items-table select, .items-table input {
         width: 100%;
         padding: 8px 10px;
-        border: 1px solid #dbe2eb;
+        border: 1px solid var(--ih-border-strong);
         border-radius: 8px;
         font-size: 14px;
+        background: #0c0c15;
+        color: var(--ih-text);
     }
-    .row-subtotal { font-weight: bold; color: #172033; white-space: nowrap; }
+    .row-subtotal { font-weight: bold; color: var(--ih-text); white-space: nowrap; }
     .delete-cell input[type="checkbox"] { display: none; }
     .order-total-bar {
         display: flex;
@@ -26,8 +28,8 @@
         gap: 12px;
         margin-top: 16px;
         padding: 14px 18px;
-        background: #f8fafc;
-        border: 1px solid #dbe2eb;
+        background: var(--ih-surface-muted);
+        border: 1px solid var(--ih-border);
         border-radius: 10px;
     }
 </style>
@@ -102,7 +104,7 @@
             </div>
         </div>
 
-        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 22px 0;">
+        <hr style="border: none; border-top: 1px solid var(--ih-border); margin: 22px 0;">
 
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
             <h3 style="margin: 0;">Order Products</h3>
@@ -170,8 +172,8 @@
         </template>
 
         <div class="order-total-bar">
-            <span style="color: #64748b; font-size: 14px;">Calculated automatically on save</span>
-            <strong style="font-size: 18px;">Estimated Total: <span id="orderTotalDisplay" style="color: #3563e9;">₹0.00</span></strong>
+            <span style="color: var(--ih-muted); font-size: 14px;">Calculated automatically on save</span>
+            <strong style="font-size: 18px;">Estimated Total: <span id="orderTotalDisplay" style="color: var(--ih-lavender);">₹0.00</span></strong>
         </div>
 
         <div class="form-actions" style="margin-top: 22px;">

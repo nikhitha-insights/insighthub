@@ -4,45 +4,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Login | InsightHub</title>
-
-    <!-- InsightHub CSS -->
     <link rel="stylesheet" href="{% static 'dashboard/css/style.css' %}">
 </head>
 
 <body>
-
-    <!-- Navigation -->
     <header class="navbar">
-
         <a href="{% url 'home' %}" class="logo">
-            <div class="logo-icon">↗</div>
+            <div class="logo-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="7" y1="17" x2="17" y2="7"></line>
+                    <polyline points="7 7 17 7 17 17"></polyline>
+                </svg>
+            </div>
             <span>Insight<span class="logo-highlight">Hub</span></span>
         </a>
 
-        <nav>
-            <a href="{% url 'home' %}#home">Home</a>
+        <nav class="nav-links">
             <a href="{% url 'home' %}#features">Features</a>
-            <a href="{% url 'home' %}#about">About</a>
+            <a href="{% url 'home' %}#how-it-works">How It Works</a>
+            <a href="{% url 'home' %}#pricing">Pricing</a>
         </nav>
 
         <div class="nav-buttons">
             <a href="{% url 'login' %}" class="login active">Login</a>
             <a href="{% url 'signup' %}" class="signup">Sign Up</a>
         </div>
-
     </header>
 
-
-    <!-- Login Section -->
     <section class="auth" id="login">
-
-        <!-- Information Section -->
-        <div class="auth-info">
-
+        <div class="auth-info reveal-up">
             <div class="badge">
-                ● BUSINESS ANALYTICS &amp; DECISION SUPPORT
+                <span class="live-dot"></span>
+                <span>BUSINESS ANALYTICS WORKSPACE</span>
             </div>
 
             <h1>
@@ -51,170 +45,77 @@
             </h1>
 
             <p>
-                Continue exploring your business data
-                and meaningful analytics.
+                Log in to manage your products, suppliers, orders, sales, and live business insights.
             </p>
 
             <ul class="benefit-list">
-
-                <li>
-                    <span class="benefit-icon">✓</span>
-                    Monitor business performance
-                </li>
-
-                <li>
-                    <span class="benefit-icon">✓</span>
-                    Understand your customers
-                </li>
-
-                <li>
-                    <span class="benefit-icon">✓</span>
-                    Make data-driven decisions
-                </li>
-
+                <li><span class="benefit-icon">✓</span> Real-time revenue &amp; profit analytics</li>
+                <li><span class="benefit-icon">✓</span> Automatic order-to-sales synchronisation</li>
+                <li><span class="benefit-icon">✓</span> Private, isolated business workspace</li>
             </ul>
-
         </div>
 
-
-        <!-- Login Form -->
-        <div class="auth-card">
-
-            <h2>Welcome back</h2>
-
-            <p class="auth-subtitle">
-                Login to your InsightHub account.
-            </p>
+        <div class="auth-card reveal-up">
+            <h2>Sign in to your account</h2>
+            <p class="auth-subtitle">Enter your email address and password to continue.</p>
 
             <form id="loginForm" method="POST" action="{% url 'login' %}" novalidate>
-    {% csrf_token %}
+                {% csrf_token %}
+                {% if request.GET.next %}
+                    <input type="hidden" name="next" value="{{ request.GET.next }}">
+                {% endif %}
 
                 {% if messages %}
                     <div class="django-messages">
                         {% for message in messages %}
-                            <div class="django-alert {{ message.tags }}">
-                                {{ message }}
-                            </div>
+                            <div class="django-alert {{ message.tags }}">{{ message }}</div>
                         {% endfor %}
                     </div>
                 {% endif %}
 
-                <!-- Email -->
                 <div class="form-group">
-
                     <label for="loginEmail">Email Address</label>
-
                     <input
-                        type="text"
+                        type="email"
                         id="loginEmail"
                         name="loginEmail"
+                        value="{{ entered_email|default:'' }}"
                         placeholder="you@company.com"
+                        autocomplete="email"
                     >
-
-                    <span
-                        class="error-message"
-                        id="loginEmailError">
-                    </span>
-
+                    <span class="error-message" id="loginEmailError"></span>
                 </div>
 
-
-                <!-- Password -->
                 <div class="form-group">
-
                     <label for="loginPassword">Password</label>
-
-                    <input
-                        type="password"
-                        id="loginPassword"
-                        name="loginPassword"
-                        placeholder="Enter your password"
-                    >
-
-                    <span
-                        class="error-message"
-                        id="loginPasswordError">
-                    </span>
-
+                    <div class="input-wrap">
+                        <input
+                            type="password"
+                            id="loginPassword"
+                            name="loginPassword"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            style="padding-right: 60px;"
+                        >
+                        <button type="button" class="pw-toggle" data-target="loginPassword" aria-label="Show password">Show</button>
+                    </div>
+                    <span class="error-message" id="loginPasswordError"></span>
                 </div>
 
-
-                <!-- Forgot Password -->
                 <div class="form-options">
-                    <a href="#">Forgot password?</a>
+                    <a href="{% url 'password_reset' %}">Forgot password?</a>
                 </div>
 
-
-                <!-- Submit Button -->
-                <button type="submit" class="form-submit">
-                    Login
-                </button>
-
-
-                <!-- Success Message -->
-                <span
-                    class="success-message"
-                    id="loginSuccess">
-                </span>
-
+                <button type="submit" class="form-submit">Login to Dashboard</button>
             </form>
 
-
-            <!-- Signup Link -->
             <p class="auth-switch">
                 Don't have an account?
-                <a href="{% url 'signup' %}">Sign Up</a>
+                <a href="{% url 'signup' %}">Create Free Account</a>
             </p>
-
         </div>
-
     </section>
 
-
-    <!-- Footer -->
-    <footer>
-
-        <div class="footer-brand">
-
-            <a href="{% url 'home' %}" class="logo">
-                <div class="logo-icon">↗</div>
-                <span>Insight<span class="logo-highlight">Hub</span></span>
-            </a>
-
-            <p>Business analytics made simple.</p>
-
-        </div>
-
-
-        <div class="footer-links">
-
-            <div>
-                <h4>Product</h4>
-
-                <a href="{% url 'home' %}#features">Features</a>
-                <a href="#">Analytics</a>
-                <a href="#">Insights</a>
-            </div>
-
-            <div>
-                <h4>Company</h4>
-
-                <a href="{% url 'home' %}#about">About</a>
-                <a href="#">Contact</a>
-            </div>
-
-        </div>
-
-
-        <div class="copyright">
-            © 2026 InsightHub. All rights reserved.
-        </div>
-
-    </footer>
-
-
-    <!-- InsightHub JavaScript -->
     <script src="{% static 'dashboard/js/script.js' %}"></script>
-
 </body>
 </html>

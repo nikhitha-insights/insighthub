@@ -1,6 +1,8 @@
 import re
 from decimal import Decimal
 from django import forms
+from django.contrib.auth.models import User
+from django.core.validators import validate_email
 from django.forms import BaseInlineFormSet, inlineformset_factory
 from .models import SalesRecord, BusinessProfile, Product, Supplier, Order, OrderItem
 
@@ -19,11 +21,17 @@ def _validate_phone_string(phone):
 
 
 class SalesRecordForm(forms.ModelForm):
+    product = forms.ModelChoiceField(
+        queryset=Product.objects.none(),
+        required=False,
+        empty_label='Select a product...',
+    )
 
     class Meta:
         model = SalesRecord
 
         fields = [
+            'product',
             'product_name',
             'category',
             'quantity',
@@ -31,12 +39,75 @@ class SalesRecordForm(forms.ModelForm):
             'unit_cost',
             'sale_date'
         ]
+        widgets = {
+            'quantity': forms.NumberInput(attrs={'min': '1', 'step': '1'}),
+            'unit_price': forms.NumberInput(attrs={'min': '0.01', 'step': '0.01'}),
+            'unit_cost': forms.NumberInput(attrs={'min': '0', 'step': '0.01'}),
+            'sale_date': forms.DateInput(attrs={'type': 'date'}),
+        }
+
+    def __init__(self, *args, user=None, require_product=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.require_product = require_product
+        self.fields['product'].required = require_product or bool(
+            self.instance.product_id
+        )
+        snapshot_fields = ('product_name', 'category', 'unit_price', 'unit_cost')
+        product_selected = self.is_bound and self.data.get(
+            self.add_prefix('product')
+        )
+        if require_product or self.instance.product_id or product_selected:
+            for field_name in snapshot_fields:
+                self.fields[field_name].required = False
+        if user is not None:
+            self.fields['product'].queryset = Product.objects.filter(
+                owner=user
+            ).order_by('product_name')
+        if require_product or self.instance.product_id:
+            for field_name in snapshot_fields:
+                self.fields[field_name].widget.attrs['readonly'] = True
+        if self.instance.product_id and not self.is_bound:
+            self.initial['product_name'] = self.instance.product.product_name
+            self.initial['category'] = self.instance.product.category
+
+    def clean(self):
+        cleaned = super().clean()
+        product = cleaned.get('product')
+
+        if self.require_product and not product:
+            self.add_error('product', 'Please select a product from your catalogue.')
+            return cleaned
+
+        if product:
+            if not self.instance.pk or product.pk != self.instance.product_id:
+                cleaned['product_name'] = product.product_name
+                cleaned['category'] = product.category
+                cleaned['unit_price'] = product.unit_price
+                cleaned['unit_cost'] = product.cost_price
+            else:
+                cleaned['product_name'] = product.product_name
+                cleaned['category'] = product.category
+                cleaned['unit_price'] = self.instance.unit_price
+                cleaned['unit_cost'] = self.instance.unit_cost
+        return cleaned
 
     def clean_quantity(self):
         quantity = self.cleaned_data.get('quantity')
         if quantity is not None and quantity < 1:
             raise forms.ValidationError("Quantity must be at least 1.")
         return quantity
+
+    def clean_product_name(self):
+        name = (self.cleaned_data.get('product_name') or '').strip()
+        if not name and not self.cleaned_data.get('product'):
+            raise forms.ValidationError("Please enter a product name.")
+        return name
+
+    def clean_category(self):
+        category = (self.cleaned_data.get('category') or '').strip()
+        if not category and not self.cleaned_data.get('product'):
+            raise forms.ValidationError("Please enter a category.")
+        return category
 
     def clean_unit_price(self):
         unit_price = self.cleaned_data.get('unit_price')
@@ -76,6 +147,7 @@ class ProductForm(forms.ModelForm):
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.user = user
         self.fields['supplier'].required = False
         self.fields['supplier'].empty_label = 'No supplier (optional)'
         if user is not None:
@@ -87,6 +159,12 @@ class ProductForm(forms.ModelForm):
         name = (self.cleaned_data.get('product_name') or '').strip()
         if not name:
             raise forms.ValidationError("Please enter a product name.")
+        if self.user is not None:
+            qs = Product.objects.filter(owner=self.user, product_name__iexact=name)
+            if self.instance.pk:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                raise forms.ValidationError("A product with this name already exists in your catalogue.")
         return name
 
     def clean_category(self):
@@ -139,10 +217,20 @@ class SupplierForm(forms.ModelForm):
             'notes': forms.Textarea(attrs={'rows': 2, 'placeholder': 'Payment terms, lead time, or notes...'}),
         }
 
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
     def clean_supplier_name(self):
         name = (self.cleaned_data.get('supplier_name') or '').strip()
         if not name:
             raise forms.ValidationError("Please enter a supplier name.")
+        if self.user is not None:
+            qs = Supplier.objects.filter(owner=self.user, supplier_name__iexact=name)
+            if self.instance.pk:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                raise forms.ValidationError("A supplier with this name already exists in your directory.")
         return name
 
     def clean_email(self):
@@ -194,7 +282,7 @@ class OrderItemForm(forms.ModelForm):
         fields = ['product', 'quantity', 'unit_price']
         widgets = {
             'quantity': forms.NumberInput(attrs={'min': '1', 'step': '1', 'class': 'item-qty'}),
-            'unit_price': forms.NumberInput(attrs={'min': '0.01', 'step': '0.01', 'class': 'item-price', 'placeholder': 'Auto from product'}),
+            'unit_price': forms.NumberInput(attrs={'min': '0.01', 'step': '0.01', 'class': 'item-price', 'placeholder': 'Auto from product', 'readonly': True}),
         }
 
     def __init__(self, *args, user=None, **kwargs):
@@ -214,8 +302,12 @@ class OrderItemForm(forms.ModelForm):
         quantity = cleaned.get('quantity')
         unit_price = cleaned.get('unit_price')
 
-        if product and not unit_price:
+        if product and (
+            not self.instance.pk or product.pk != self.instance.product_id
+        ):
             cleaned['unit_price'] = product.unit_price
+        elif product and self.instance.pk:
+            cleaned['unit_price'] = self.instance.unit_price
         elif unit_price is not None and unit_price <= Decimal('0'):
             self.add_error('unit_price', "Unit price must be greater than 0.")
 
@@ -279,3 +371,53 @@ class ProfileImageForm(forms.ModelForm):
                 )
 
         return image
+
+
+class ProfileUpdateForm(forms.Form):
+    """Form for editing account owner details and company name."""
+
+    full_name = forms.CharField(
+        max_length=150,
+        widget=forms.TextInput(attrs={'placeholder': 'Your full name'}),
+    )
+    email = forms.EmailField(
+        widget=forms.EmailInput(attrs={'placeholder': 'you@company.com'}),
+    )
+    company_name = forms.CharField(
+        max_length=200,
+        widget=forms.TextInput(attrs={'placeholder': 'Your business or company name'}),
+    )
+
+    def __init__(self, *args, user=None, profile=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+        self.profile = profile
+        if not self.is_bound and user is not None:
+            self.initial['full_name'] = user.get_full_name() or user.first_name or user.username
+            self.initial['email'] = user.email or ''
+            if profile is not None:
+                self.initial['company_name'] = profile.company_name
+
+    def clean_full_name(self):
+        name = (self.cleaned_data.get('full_name') or '').strip()
+        if not name:
+            raise forms.ValidationError("Please enter your full name.")
+        return name
+
+    def clean_email(self):
+        email = (self.cleaned_data.get('email') or '').strip().lower()
+        validate_email(email)
+        qs = User.objects.filter(email__iexact=email)
+        qs_username = User.objects.filter(username__iexact=email)
+        if self.user is not None:
+            qs = qs.exclude(pk=self.user.pk)
+            qs_username = qs_username.exclude(pk=self.user.pk)
+        if qs.exists() or qs_username.exists():
+            raise forms.ValidationError("Another account is already using this email address.")
+        return email
+
+    def clean_company_name(self):
+        company = (self.cleaned_data.get('company_name') or '').strip()
+        if not company:
+            raise forms.ValidationError("Please enter your business or company name.")
+        return company

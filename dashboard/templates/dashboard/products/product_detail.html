@@ -49,13 +49,18 @@
         </div>
 
         <div class="detail-item">
-            <small>Unit Profit</small>
-            <strong>₹{{ product.unit_profit|floatformat:2 }}</strong>
+            <small>Unit Profit &amp; Margin</small>
+            <strong>₹{{ product.unit_profit|floatformat:2 }} ({{ product.profit_margin }}%)</strong>
         </div>
 
         <div class="detail-item">
             <small>Stock Quantity</small>
             <strong>{{ product.stock_quantity }} units</strong>
+        </div>
+
+        <div class="detail-item">
+            <small>Units Sold (Sales Records)</small>
+            <strong>{{ product.units_sold|default:0 }} units</strong>
         </div>
 
         <div class="detail-item">
@@ -79,7 +84,7 @@
 
         <div class="detail-item full">
             <small>Description</small>
-            <p style="margin: 0; color: #334155;">{{ product.description|default:"No description provided."|linebreaksbr }}</p>
+            <p style="margin: 0; color: var(--ih-text-secondary);">{{ product.description|default:"No description provided."|linebreaksbr }}</p>
         </div>
     </div>
 </div>

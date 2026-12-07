@@ -1,0 +1,202 @@
+{% extends 'dashboard/base_workspace.html' %}
+
+{% block title %}Subscription Plans | InsightHub{% endblock %}
+{% block header_title %}Subscription{% endblock %}
+
+{% block extra_css %}
+<style>
+    .plans-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px;
+        align-items: stretch;
+    }
+
+    .plan-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        padding: 28px;
+    }
+
+    .plan-card.active-plan {
+        border: 2px solid var(--ih-primary);
+        box-shadow: 0 12px 32px rgba(131, 77, 249, 0.2);
+    }
+
+    .plan-card.upcoming-plan {
+        background: linear-gradient(180deg, var(--ih-surface) 0%, #17142e 100%);
+    }
+
+    .plan-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    .plan-top h2 {
+        margin: 0;
+        font-size: 21px;
+        font-weight: 700;
+    }
+
+    .plan-price {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin: 8px 0 14px;
+    }
+
+    .plan-price strong {
+        font-size: 34px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        color: var(--ih-text);
+    }
+
+    .plan-price span {
+        font-size: 14px;
+        color: var(--ih-muted);
+    }
+
+    .plan-desc {
+        margin: 0 0 20px;
+        font-size: 14px;
+        color: var(--ih-text-secondary);
+    }
+
+    .plan-features {
+        list-style: none;
+        margin: 0 0 24px;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .plan-features li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13.5px;
+        color: var(--ih-text-secondary);
+    }
+
+    .check-dot {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: rgba(52, 211, 153, 0.16);
+        color: #34d399;
+        font-size: 11px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .soon-dot {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: rgba(131, 77, 249, 0.22);
+        color: #a59bfc;
+        font-size: 11px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    @media (max-width: 900px) {
+        .plans-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-head motion-stagger">
+    <div>
+        <h1>Subscription &amp; Plans</h1>
+        <p>Everything you use today in InsightHub is free forever with no arbitrary record limits.</p>
+    </div>
+    <div class="head-actions">
+        <a href="{% url 'business_overview' %}" class="btn btn-secondary">← Back to Overview</a>
+    </div>
+</div>
+
+<div class="plans-grid">
+    <!-- Free Plan -->
+    <section class="card plan-card active-plan motion-stagger">
+        <div>
+            <div class="plan-top">
+                <h2>InsightHub Free</h2>
+                <span class="badge badge-active">Current Plan</span>
+            </div>
+
+            <div class="plan-price">
+                <strong>₹0</strong>
+                <span>/ Forever</span>
+            </div>
+
+            <p class="plan-desc">
+                Complete small-business operations and analytics suite included at zero cost for <strong>{{ business_profile.company_name }}</strong>.
+            </p>
+
+            <ul class="plan-features">
+                <li><span class="check-dot">✓</span> Business Overview Dashboard &amp; Live KPIs</li>
+                <li><span class="check-dot">✓</span> Unlimited Sales Management &amp; Profit Tracking</li>
+                <li><span class="check-dot">✓</span> Product Catalogue &amp; Inventory Status Monitoring</li>
+                <li><span class="check-dot">✓</span> Supplier Directory &amp; Relationship Linking</li>
+                <li><span class="check-dot">✓</span> Multi-Item Orders &amp; Order-to-Sales Automation</li>
+                <li><span class="check-dot">✓</span> Standard Business Insights &amp; Date Filtering</li>
+                <li><span class="check-dot">✓</span> Revenue, Profit, Units &amp; Category Charts</li>
+                <li><span class="check-dot">✓</span> Profile &amp; Security Management</li>
+            </ul>
+        </div>
+
+        <a href="{% url 'business_overview' %}" class="btn btn-secondary" style="width: 100%;">Active — Continue Using Free Plan</a>
+    </section>
+
+    <!-- Future Premium Plan -->
+    <section class="card plan-card upcoming-plan motion-stagger">
+        <div>
+            <div class="plan-top">
+                <h2>InsightHub Pro</h2>
+                <span class="badge badge-processing">Coming Soon</span>
+            </div>
+
+            <div class="plan-price">
+                <strong>Future Release</strong>
+                <span>· Advanced Intelligence</span>
+            </div>
+
+            <p class="plan-desc">
+                Planned premium capabilities designed for growing businesses that want predictive forecasting and AI-assisted decision support.
+            </p>
+
+            <ul class="plan-features">
+                <li><span class="soon-dot">★</span> Advanced Business Intelligence (Coming Soon)</li>
+                <li><span class="soon-dot">★</span> Predictive Sales Analytics (Coming Soon)</li>
+                <li><span class="soon-dot">★</span> AI-Powered Recommendations (Coming Soon)</li>
+                <li><span class="soon-dot">★</span> Advanced Customer Behaviour Analytics (Coming Soon)</li>
+                <li><span class="soon-dot">★</span> Automated Inventory Forecasting (Coming Soon)</li>
+                <li><span class="soon-dot">★</span> Advanced Exportable Reporting (Coming Soon)</li>
+                <li><span class="soon-dot">★</span> Custom Analytics &amp; Decision Support (Coming Soon)</li>
+            </ul>
+        </div>
+
+        <form method="POST" style="margin: 0;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Upgrade to Pro (Coming Soon)</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

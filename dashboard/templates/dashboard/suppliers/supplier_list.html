@@ -4,41 +4,60 @@
 {% block header_title %}Suppliers{% endblock %}
 
 {% block content %}
-<div class="page-head">
+<div class="page-head motion-stagger">
     <div>
         <h1>Suppliers Directory</h1>
-        <p>Manage your vendors, contact details, and supplied products.</p>
+        <p>Manage your vendors, contact information, and supplied catalogue products.</p>
     </div>
     <div class="head-actions">
+        <a href="{% url 'products' %}" class="btn btn-secondary">View Products</a>
         <a href="{% url 'add_supplier' %}" class="btn btn-primary">+ Add Supplier</a>
     </div>
 </div>
 
 <!-- Summary Cards -->
 <section class="section">
-    <div class="kpi-grid cols-3">
-        <div class="card kpi">
-            <p>Total Suppliers</p>
-            <h3>{{ total_suppliers }}</h3>
+    <div class="kpi-grid">
+        <div class="card card-interactive kpi kpi-blue motion-stagger">
+            <div class="kpi-top">
+                <div class="kpi-icon">🚚</div>
+                <p>Total Suppliers</p>
+            </div>
+            <h3 data-countup="{{ total_suppliers|default:0 }}" data-decimals="0">{{ total_suppliers }}</h3>
             <small>Registered vendors</small>
         </div>
 
-        <div class="card kpi">
-            <p>Active Suppliers</p>
-            <h3>{{ active_suppliers }}</h3>
+        <div class="card card-interactive kpi kpi-emerald motion-stagger">
+            <div class="kpi-top">
+                <div class="kpi-icon">✓</div>
+                <p>Active Suppliers</p>
+            </div>
+            <h3 data-countup="{{ active_suppliers|default:0 }}" data-decimals="0">{{ active_suppliers }}</h3>
             <small>Currently active</small>
         </div>
 
-        <div class="card kpi">
-            <p>Products Supplied</p>
-            <h3>{{ products_supplied }}</h3>
+        <div class="card card-interactive kpi kpi-amber motion-stagger">
+            <div class="kpi-top">
+                <div class="kpi-icon">⏸</div>
+                <p>Inactive Suppliers</p>
+            </div>
+            <h3 data-countup="{{ inactive_suppliers|default:0 }}" data-decimals="0">{{ inactive_suppliers }}</h3>
+            <small>Paused or archived</small>
+        </div>
+
+        <div class="card card-interactive kpi kpi-indigo motion-stagger">
+            <div class="kpi-top">
+                <div class="kpi-icon">📦</div>
+                <p>Products Supplied</p>
+            </div>
+            <h3 data-countup="{{ products_supplied|default:0 }}" data-decimals="0">{{ products_supplied }}</h3>
             <small>Catalogue items linked</small>
         </div>
     </div>
 </section>
 
 <!-- Search & Filter -->
-<form method="GET" action="{% url 'suppliers' %}" class="toolbar">
+<form method="GET" action="{% url 'suppliers' %}" class="toolbar motion-stagger">
     <div class="toolbar-group grow">
         <label for="q">Search Suppliers</label>
         <input type="text" id="q" name="q" value="{{ search_query }}" placeholder="Search by supplier, contact person, email, phone, or company...">
@@ -62,57 +81,67 @@
 </form>
 
 <!-- Suppliers Table -->
-<div class="table-box">
-    <table>
-        <tr>
-            <th>Supplier Name</th>
-            <th>Contact Person</th>
-            <th>Email</th>
-            <th>Phone</th>
-            <th>Status</th>
-            <th>Products</th>
-            <th>Actions</th>
-        </tr>
+<div class="table-box motion-stagger">
+    <div class="table-box-header">
+        <h3>Vendor Directory</h3>
+        <span class="count-pill">{{ page_obj.paginator.count }} supplier{{ page_obj.paginator.count|pluralize }}</span>
+    </div>
 
-        {% for supplier in suppliers %}
-        <tr>
-            <td>
-                <strong><a href="{% url 'supplier_detail' supplier.id %}">{{ supplier.supplier_name }}</a></strong>
-                {% if supplier.company_name %}
-                    <div style="font-size: 12px; color: #64748b;">{{ supplier.company_name }}</div>
-                {% endif %}
-            </td>
-            <td>{{ supplier.contact_person|default:"—" }}</td>
-            <td>{{ supplier.email|default:"—" }}</td>
-            <td>{{ supplier.phone_number|default:"—" }}</td>
-            <td>
-                {% if supplier.is_active %}
-                    <span class="badge badge-active">Active</span>
-                {% else %}
-                    <span class="badge badge-muted">Inactive</span>
-                {% endif %}
-            </td>
-            <td>{{ supplier.product_count }}</td>
-            <td>
-                <div class="action-links">
-                    <a href="{% url 'supplier_detail' supplier.id %}" class="action-link view-link">View</a>
-                    <a href="{% url 'edit_supplier' supplier.id %}" class="action-link edit-link">Edit</a>
-                    <a href="{% url 'delete_supplier' supplier.id %}" class="action-link delete-link">Delete</a>
-                </div>
-            </td>
-        </tr>
-        {% empty %}
-        <tr>
-            <td colspan="7" class="empty">
-                {% if search_query or selected_status %}
-                    No suppliers match your search or filter criteria.
-                {% else %}
-                    No suppliers added yet. Click "+ Add Supplier" to add your first vendor.
-                {% endif %}
-            </td>
-        </tr>
-        {% endfor %}
-    </table>
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>Supplier Name</th>
+                    <th>Contact Person</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Status</th>
+                    <th>Products</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for supplier in suppliers %}
+                <tr>
+                    <td>
+                        <strong><a href="{% url 'supplier_detail' supplier.id %}">{{ supplier.supplier_name }}</a></strong>
+                        {% if supplier.company_name %}
+                            <div style="font-size: 12px; color: var(--ih-muted);">{{ supplier.company_name }}</div>
+                        {% endif %}
+                    </td>
+                    <td>{{ supplier.contact_person|default:"—" }}</td>
+                    <td>{{ supplier.email|default:"—" }}</td>
+                    <td>{{ supplier.phone_number|default:"—" }}</td>
+                    <td>
+                        {% if supplier.is_active %}
+                            <span class="badge badge-active"><span class="badge-dot"></span> Active</span>
+                        {% else %}
+                            <span class="badge badge-muted"><span class="badge-dot"></span> Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td><strong>{{ supplier.product_count }}</strong></td>
+                    <td>
+                        <div class="action-links">
+                            <a href="{% url 'supplier_detail' supplier.id %}" class="action-link view-link">View</a>
+                            <a href="{% url 'edit_supplier' supplier.id %}" class="action-link edit-link">Edit</a>
+                            <a href="{% url 'delete_supplier' supplier.id %}" class="action-link delete-link">Delete</a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="empty">
+                        {% if search_query or selected_status %}
+                            No suppliers match your search or filter criteria.
+                        {% else %}
+                            No suppliers added yet. Click "+ Add Supplier" to add your first vendor.
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 
     {% if page_obj.paginator.count > 0 %}
     <div class="pagination-container">

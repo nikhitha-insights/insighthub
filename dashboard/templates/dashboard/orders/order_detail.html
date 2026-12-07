@@ -32,8 +32,8 @@
 
             <form method="POST" action="{% url 'update_order_status' order.id %}" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                 {% csrf_token %}
-                <label for="statusSelect" style="font-size: 13px; font-weight: bold; color: #64748b;">Update Status:</label>
-                <select id="statusSelect" name="status" style="padding: 8px 12px; border: 1px solid #dbe2eb; border-radius: 8px; font-size: 14px;">
+                <label for="statusSelect" style="font-size: 13px; font-weight: bold; color: var(--ih-muted);">Update Status:</label>
+                <select id="statusSelect" name="status" style="padding: 8px 12px; border: 1px solid var(--ih-border-strong); border-radius: 8px; font-size: 14px; background: #0c0c15; color: var(--ih-text);">
                     {% for value, label in status_choices %}
                         <option value="{{ value }}" {% if order.status == value %}selected{% endif %}>{{ label }}</option>
                     {% endfor %}
@@ -51,6 +51,12 @@
                 <small>Order Date</small>
                 <strong>{{ order.order_date|date:"d M Y" }}</strong>
             </div>
+            {% if order.completed_at %}
+            <div class="detail-item">
+                <small>Completed Date</small>
+                <strong>{{ order.completed_at|date:"d M Y" }}</strong>
+            </div>
+            {% endif %}
             <div class="detail-item">
                 <small>Customer Email</small>
                 <strong>{{ order.customer_email|default:"—" }}</strong>
@@ -61,7 +67,7 @@
             </div>
             <div class="detail-item">
                 <small>Total Amount</small>
-                <strong style="color: #3563e9;">₹{{ order.total_amount|floatformat:2 }}</strong>
+                <strong style="color: var(--ih-lavender);">₹{{ order.total_amount|floatformat:2 }}</strong>
             </div>
             <div class="detail-item">
                 <small>Last Updated</small>
@@ -69,7 +75,7 @@
             </div>
             <div class="detail-item full">
                 <small>Order Notes</small>
-                <p style="margin: 0; color: #334155;">{{ order.notes|default:"No notes added."|linebreaksbr }}</p>
+                <p style="margin: 0; color: var(--ih-text-secondary);">{{ order.notes|default:"No notes added."|linebreaksbr }}</p>
             </div>
         </div>
     </div>
@@ -101,9 +107,9 @@
             </tr>
             {% endfor %}
             {% if items %}
-            <tr style="background: #f8fafc;">
+            <tr style="background: var(--ih-surface-muted);">
                 <td colspan="4" style="text-align: right; font-weight: bold;">Order Total</td>
-                <td style="font-weight: bold; color: #3563e9; font-size: 16px;">₹{{ order.total_amount|floatformat:2 }}</td>
+                <td style="font-weight: bold; color: var(--ih-lavender); font-size: 16px;">₹{{ order.total_amount|floatformat:2 }}</td>
             </tr>
             {% endif %}
         </table>

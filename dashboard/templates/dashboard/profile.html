@@ -1,573 +1,464 @@
-{% comment %}
-==============================================================
- profile.html  —  InsightHub "My Profile" page (redesign)
- Save as: dashboard/templates/dashboard/profile.html
+{% extends 'dashboard/base_workspace.html' %}
 
- Same context as before - no view / form / model changes needed:
+{% block title %}My Profile | InsightHub{% endblock %}
+{% block header_title %}My Profile{% endblock %}
 
-   profile.company_name   the user's company name
-   profile.profile_image  the ImageField (empty if nothing uploaded)
-   profile.user           the related User (falls back to request `user`)
-   form.profile_image     the upload field from your form
-   messages               Django's messages framework
+{% block extra_css %}
+<style>
+    .profile-layout {
+        display: grid;
+        grid-template-columns: 320px minmax(0, 1fr);
+        gap: 22px;
+        align-items: start;
+    }
 
- Remove photo: submits the standard Django "<field>-clear" checkbox
- (same mechanism ClearableFileInput uses), so it needs no new view code
- as long as the form field is not required=True.
+    .profile-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        min-width: 0;
+    }
 
- Back link: tries the URL names  business_overview  then  sales.
-==============================================================
-{% endcomment %}
+    .profile-overview {
+        text-align: center;
+    }
 
-{# ONE place to rename variables if yours differ #}
-{% with company=profile.company_name image=profile.profile_image account=profile.user|default:user %}
+    .profile-avatar {
+        position: relative;
+        width: 124px;
+        height: 124px;
+        border-radius: 50%;
+        border: 4px solid var(--ih-bg);
+        outline: 3px solid rgba(165, 155, 252, 0.28);
+        box-shadow: 0 10px 26px rgba(131, 77, 249, 0.28);
+        overflow: hidden;
+        background: linear-gradient(135deg, #834df9, #2d2787);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        margin: 4px auto 16px;
+    }
 
-{# {% url ... as var %} never crashes if a name does not exist #}
-{% url 'business_overview' as overview_url %}
-{% url 'sales' as sales_url %}
-<!DOCTYPE html>
-<html lang="en">
+    .profile-avatar img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Profile | InsightHub</title>
+    .profile-avatar .initial {
+        font-size: 44px;
+        font-weight: 700;
+        color: #ffffff;
+        user-select: none;
+    }
 
-    <style>
-        :root {
-            --purple: #7c3aed;
-            --purple-dark: #6d28d9;
-            --purple-soft: #ede9fe;
-            --purple-line: #c4b5fd;
-            --blue: #4f46e5;
-            --ink: #1e1b3a;
-            --muted: #6b6890;
-            --line: #e6e3f2;
-            --bg: #f6f5fb;
-            --danger: #dc2626;
-            --danger-soft: #fef2f2;
-            --ok: #15803d;
-            --ok-soft: #ecfdf3;
+    .profile-avatar.is-removed img {
+        display: none;
+    }
+
+    .profile-overview h2 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+        word-break: break-word;
+    }
+
+    .profile-handle {
+        margin: 3px 0 12px;
+        font-size: 13px;
+        color: var(--ih-muted);
+        word-break: break-word;
+    }
+
+    .profile-chips {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 18px;
+    }
+
+    .overview-list {
+        list-style: none;
+        margin: 0;
+        padding: 16px 0 0;
+        border-top: 1px solid var(--ih-border);
+        text-align: left;
+        display: grid;
+        gap: 12px;
+    }
+
+    .overview-list li {
+        display: flex;
+        flex-direction: column;
+        font-size: 13.5px;
+    }
+
+    .overview-list span {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--ih-muted);
+    }
+
+    .overview-list strong {
+        color: var(--ih-text);
+        overflow-wrap: anywhere;
+    }
+
+    .photo-row {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        flex-wrap: wrap;
+    }
+
+    .photo-row .profile-avatar {
+        width: 96px;
+        height: 96px;
+        margin: 0;
+    }
+
+    .photo-row .profile-avatar .initial {
+        font-size: 36px;
+    }
+
+    .file-input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        overflow: hidden;
+    }
+
+    .remove-toggle input {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+    }
+
+    .remove-toggle input:checked + .btn {
+        background: var(--ih-danger-dark);
+        color: #ffffff;
+        border-color: var(--ih-danger-dark);
+    }
+
+    .photo-status {
+        margin: 10px 0 0;
+        font-size: 12.5px;
+        font-weight: 600;
+        min-height: 18px;
+    }
+
+    .photo-status.pending { color: var(--ih-primary); }
+    .photo-status.warn { color: var(--ih-danger-dark); }
+
+    .pw-wrap {
+        position: relative;
+    }
+
+    .pw-toggle {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: transparent;
+        border: none;
+        color: var(--ih-muted);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 4px 6px;
+    }
+
+    .pw-toggle:hover {
+        color: var(--ih-primary);
+    }
+
+    @media (max-width: 960px) {
+        .profile-layout {
+            grid-template-columns: 1fr;
         }
+    }
+</style>
+{% endblock %}
 
-        * { box-sizing: border-box; }
+{% block content %}
+{% with company=profile.company_name image=profile.profile_image account=user %}
+<div class="page-head motion-stagger">
+    <div>
+        <h1>My Profile &amp; Account Settings</h1>
+        <p>Manage your personal details, business profile photo, password, and subscription plan.</p>
+    </div>
+    <div class="head-actions">
+        <a href="{% url 'subscription' %}" class="btn btn-secondary">Subscription Plan</a>
+        <a href="{% url 'business_overview' %}" class="btn btn-primary">← Back to Overview</a>
+    </div>
+</div>
 
-        body {
-            font-family: Arial, Helvetica, sans-serif;
-            margin: 0;
-            background: var(--bg);
-            color: var(--ink);
-            line-height: 1.5;
-        }
-
-        /* ---------- Top bar (same as before) ---------- */
-        .topbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            background: white;
-            border-bottom: 1px solid var(--line);
-            padding: 16px 40px;
-        }
-
-        .logo {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 21px;
-            font-weight: bold;
-        }
-
-        .logo-icon {
-            width: 34px;
-            height: 34px;
-            border-radius: 9px;
-            background: var(--purple);
-            color: white;
-            font-size: 20px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .logo-highlight { color: var(--purple); }
-
-        .back-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 9px 16px;
-            border: 1px solid var(--line);
-            border-radius: 10px;
-            background: white;
-            color: var(--purple-dark);
-            font-size: 14px;
-            font-weight: bold;
-            text-decoration: none;
-            transition: 0.2s;
-        }
-
-        .back-btn:hover { background: #faf8ff; border-color: var(--purple-line); }
-
-        /* ---------- Page ---------- */
-        .page {
-            max-width: 1000px;
-            margin: 36px auto 64px;
-            padding: 0 24px;
-        }
-
-        .page-head { margin-bottom: 26px; }
-        .page-head h1 { margin: 0 0 4px; font-size: 30px; letter-spacing: -0.5px; }
-        .page-head p { margin: 0; color: var(--muted); font-size: 15px; }
-
-        .layout {
-            display: grid;
-            grid-template-columns: 320px 1fr;
-            gap: 24px;
-            align-items: start;
-        }
-
-        .stack { display: grid; gap: 24px; min-width: 0; }
-
-        .card {
-            background: white;
-            border: 1px solid var(--line);
-            border-radius: 20px;
-            padding: 28px;
-            box-shadow: 0 14px 40px rgba(60, 40, 120, 0.08);
-        }
-
-        .card-title { margin: 0 0 4px; font-size: 18px; letter-spacing: -0.2px; }
-        .card-sub { margin: 0 0 22px; font-size: 14px; color: var(--muted); }
-
-        /* ---------- Messages ---------- */
-        .message {
-            margin-bottom: 22px;
-            padding: 12px 16px;
-            border-radius: 12px;
-            font-size: 14px;
-            font-weight: bold;
-            background: var(--ok-soft);
-            color: var(--ok);
-            border: 1px solid #bbf0cf;
-        }
-
-        .message.error {
-            background: var(--danger-soft);
-            color: #b91c1c;
-            border-color: #fecaca;
-        }
-
-        /* ---------- Avatar ---------- */
-        .avatar {
-            position: relative;
-            width: 148px;
-            height: 148px;
-            border-radius: 50%;
-            border: 4px solid white;
-            outline: 3px solid var(--purple-soft);
-            box-shadow: 0 10px 26px rgba(124, 58, 237, 0.22);
-            overflow: hidden;
-            background: linear-gradient(135deg, var(--purple), var(--blue));
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-
-        .avatar img {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        .avatar .initial {
-            font-size: 56px;
-            font-weight: bold;
-            color: white;
-            user-select: none;
-        }
-
-        .avatar.is-removed img { display: none; }
-
-        /* ---------- Overview card ---------- */
-        .overview { text-align: center; }
-        .overview .avatar { margin: 4px auto 18px; }
-        .overview h2 { margin: 0; font-size: 22px; letter-spacing: -0.3px; word-break: break-word; }
-        .overview .handle { margin: 2px 0 0; color: var(--purple-dark); font-weight: bold; font-size: 14px; }
-
-        .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 16px 0 0; }
-
-        .chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 5px 12px;
-            border-radius: 999px;
-            background: var(--purple-soft);
-            color: var(--purple-dark);
-            font-size: 13px;
-            font-weight: bold;
-            max-width: 100%;
-            overflow-wrap: anywhere;
-        }
-
-        .overview-list {
-            list-style: none;
-            margin: 24px 0 0;
-            padding: 20px 0 0;
-            border-top: 1px solid var(--line);
-            text-align: left;
-            display: grid;
-            gap: 14px;
-        }
-
-        .overview-list li { display: flex; flex-direction: column; font-size: 14px; }
-        .overview-list span { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-        .overview-list strong { overflow-wrap: anywhere; }
-
-        /* ---------- Photo management ---------- */
-        .photo-row { display: flex; align-items: center; gap: 28px; }
-        .photo-row .avatar { width: 120px; height: 120px; }
-        .photo-row .avatar .initial { font-size: 44px; }
-        .photo-controls { flex: 1; min-width: 0; }
-
-        .file-input {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            opacity: 0;
-            overflow: hidden;
-        }
-
-        .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
-
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            padding: 11px 18px;
-            border: 1px solid transparent;
-            border-radius: 10px;
-            font-family: Arial, Helvetica, sans-serif;
-            font-size: 14px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.2s;
-            text-decoration: none;
-        }
-
-        .btn-primary {
-            background: var(--purple);
-            color: white;
-            box-shadow: 0 6px 16px rgba(124, 58, 237, 0.28);
-        }
-
-        .btn-primary:hover { background: var(--purple-dark); }
-
-        .btn-secondary { background: var(--purple-soft); color: var(--purple-dark); }
-        .btn-secondary:hover { background: #ddd6fe; }
-
-        .btn-danger { background: white; color: var(--danger); border-color: #fecaca; }
-        .btn-danger:hover { background: var(--danger-soft); }
-
-        /* Remove Photo: a real checkbox styled as a toggle button (works without JS) */
-        .remove-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-        .remove-toggle input:checked + .btn { background: var(--danger); color: white; border-color: var(--danger); }
-        .remove-toggle input:focus-visible + .btn { outline: 3px solid var(--purple-line); outline-offset: 2px; }
-
-        .file-input:focus-visible + .btn { outline: 3px solid var(--purple-line); outline-offset: 2px; }
-        .btn:focus-visible { outline: 3px solid var(--purple-line); outline-offset: 2px; }
-
-        .meta { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
-
-        .status { margin: 14px 0 0; font-size: 13px; font-weight: bold; min-height: 20px; }
-        .status.pending { color: var(--purple-dark); }
-        .status.warn { color: var(--danger); }
-
-        .error-list {
-            list-style: none;
-            margin: 14px 0 0;
-            padding: 12px 16px;
-            border-radius: 12px;
-            background: var(--danger-soft);
-            border: 1px solid #fecaca;
-            font-size: 13px;
-            font-weight: bold;
-            color: #b91c1c;
-        }
-
-        .error-list li + li { margin-top: 4px; }
-
-        .save-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 14px;
-            flex-wrap: wrap;
-            margin-top: 24px;
-            padding-top: 22px;
-            border-top: 1px solid var(--line);
-        }
-
-        .save-bar p { margin: 0; font-size: 13px; color: var(--muted); }
-        .save-bar .btn { padding: 13px 28px; font-size: 15px; }
-
-        /* ---------- Account info ---------- */
-        .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-        .field.full { grid-column: 1 / -1; }
-
-        .field label {
-            display: block;
-            margin-bottom: 6px;
-            font-size: 13px;
-            font-weight: bold;
-            color: var(--muted);
-        }
-
-        .field .value {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 12px 14px;
-            border: 1px solid var(--line);
-            border-radius: 10px;
-            background: #faf9fe;
-            font-size: 15px;
-            color: var(--ink);
-            overflow-wrap: anywhere;
-        }
-
-        .field .value.empty { color: var(--muted); font-style: italic; }
-        .field .lock { margin-left: auto; font-size: 12px; color: var(--muted); flex-shrink: 0; }
-
-        /* ---------- Responsive ---------- */
-        @media (max-width: 900px) {
-            .layout { grid-template-columns: 1fr; }
-            .overview-list { grid-template-columns: 1fr 1fr; }
-        }
-
-        @media (max-width: 600px) {
-            .topbar { padding: 14px 16px; }
-            .page { margin-top: 24px; padding: 0 16px; }
-            .page-head h1 { font-size: 26px; }
-            .card { padding: 22px 18px; border-radius: 16px; }
-            .photo-row { flex-direction: column; text-align: center; gap: 18px; }
-            .btn-row { justify-content: center; }
-            .fields { grid-template-columns: 1fr; }
-            .overview-list { grid-template-columns: 1fr; }
-            .save-bar { flex-direction: column-reverse; align-items: stretch; text-align: center; }
-            .save-bar .btn { width: 100%; }
-            .back-btn .back-text { display: none; }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            * { transition: none !important; }
-        }
-    </style>
-</head>
-
-<body>
-
-    <header class="topbar">
-        <div class="logo">
-            <div class="logo-icon">↗</div>
-            <span>Insight<span class="logo-highlight">Hub</span></span>
-        </div>
-        <a href="{{ overview_url|default:sales_url|default:'#' }}" class="back-btn" aria-label="Back to Dashboard">
-            <span aria-hidden="true">←</span><span class="back-text">Back to Dashboard</span>
-        </a>
-    </header>
-
-    <main class="page">
-
-        <div class="page-head">
-            <h1>My Profile</h1>
-            <p>Manage your profile photo and review your details.</p>
+<div class="profile-layout">
+    <!-- Left Summary Card -->
+    <aside class="card profile-overview motion-stagger">
+        <div class="profile-avatar" aria-label="Profile picture">
+            {% if image %}<img src="{{ image.url }}" alt="Your profile picture">{% endif %}
+            <span class="initial" aria-hidden="true">{{ account.get_full_name|default:account.username|default:"?"|first|upper }}</span>
         </div>
 
-        <!-- Success (and other) messages from Django's messages framework -->
-        {% if messages %}
-            {% for message in messages %}
-            <div class="message {% if message.tags %}{{ message.tags }}{% endif %}" role="status">
-                {{ message }}
-            </div>
-            {% endfor %}
-        {% endif %}
+        <h2>{{ account.get_full_name|default:account.username }}</h2>
+        <p class="profile-handle">@{{ account.username }}</p>
 
-        <div class="layout">
+        <div class="profile-chips">
+            <span class="badge badge-processing">{{ company|default:"Your Business" }}</span>
+            <span class="badge badge-active">InsightHub Free</span>
+        </div>
 
-            <!-- ============ B. PROFILE OVERVIEW ============ -->
-            <aside class="card overview">
-                <div class="avatar" aria-label="Profile picture">
-                    {% if image %}<img src="{{ image.url }}" alt="Your profile picture">{% endif %}
-                    <span class="initial" aria-hidden="true">{{ account.get_full_name|default:account.username|default:"?"|first|upper }}</span>
-                </div>
+        <ul class="overview-list">
+            <li><span>Full Name</span><strong>{{ account.get_full_name|default:account.first_name|default:"Not provided" }}</strong></li>
+            <li><span>Email Address</span><strong>{{ account.email|default:"Not provided" }}</strong></li>
+            <li><span>Business Name</span><strong>{{ company|default:"Not provided" }}</strong></li>
+            <li><span>Member Since</span><strong>{{ account.date_joined|date:"F Y" }}</strong></li>
+            <li><span>Current Plan</span><strong>InsightHub Free (₹0 / Forever)</strong></li>
+        </ul>
+    </aside>
 
-                <h2>{{ account.get_full_name|default:account.username|default:"Your name" }}</h2>
-                <p class="handle">@{{ account.username|default:"username" }}</p>
+    <!-- Right Settings Stack -->
+    <div class="profile-stack">
+        <!-- 1. Profile Photo -->
+        <section class="card motion-stagger">
+            <h3>Profile Photo</h3>
+            <p class="sub">This photo or business logo appears in your workspace header. Allowed: JPG, JPEG, PNG (max 2 MB).</p>
 
-                <div class="chips">
-                    <span class="chip">🏢 {{ company|default:"No company" }}</span>
-                </div>
+            <form method="POST" enctype="multipart/form-data" id="photo-form" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_photo">
 
-                <ul class="overview-list">
-                    <li><span>Email</span><strong>{{ account.email|default:"Not provided" }}</strong></li>
-                    <li><span>Company</span><strong>{{ company|default:"Not provided" }}</strong></li>
-                    {% if account.date_joined %}
-                    <li><span>Member since</span><strong>{{ account.date_joined|date:"F Y" }}</strong></li>
-                    {% endif %}
-                </ul>
-            </aside>
+                <div class="photo-row">
+                    <div class="profile-avatar" id="preview-avatar">
+                        {% if image %}<img src="{{ image.url }}" alt="Profile picture preview" id="preview-img">{% endif %}
+                        <span class="initial" aria-hidden="true">{{ account.get_full_name|default:account.username|default:"?"|first|upper }}</span>
+                    </div>
 
-            <div class="stack">
+                    <div style="flex: 1; min-width: 200px;">
+                        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                            <input type="file"
+                                   class="file-input"
+                                   id="{{ form.profile_image.id_for_label }}"
+                                   name="{{ form.profile_image.html_name }}"
+                                   accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+                            <label for="{{ form.profile_image.id_for_label }}" class="btn btn-secondary btn-sm">
+                                {% if image %}Change Photo{% else %}Upload Photo{% endif %}
+                            </label>
 
-                <!-- ============ C. PHOTO MANAGEMENT ============ -->
-                <section class="card">
-                    <h2 class="card-title">Profile photo</h2>
-                    <p class="card-sub">This picture appears across your InsightHub account.</p>
+                            {% if image %}
+                            <label class="remove-toggle">
+                                <input type="checkbox" name="{{ form.profile_image.html_name }}-clear" id="{{ form.profile_image.html_name }}-clear" value="on">
+                                <span class="btn btn-secondary btn-sm" style="color: #fca5a5; border-color: rgba(248, 113, 113, 0.38);">Remove Photo</span>
+                            </label>
+                            {% endif %}
 
-                    <form method="POST" enctype="multipart/form-data" id="photo-form" novalidate>
-                        {% csrf_token %}
-
-                        <div class="photo-row">
-                            <div class="avatar" id="preview-avatar">
-                                {% if image %}<img src="{{ image.url }}" alt="Profile picture preview" id="preview-img">{% endif %}
-                                <span class="initial" aria-hidden="true">{{ account.get_full_name|default:account.username|default:"?"|first|upper }}</span>
-                            </div>
-
-                            <div class="photo-controls">
-                                <p class="meta">Allowed formats: JPG, JPEG, PNG &bull; Maximum size: 2 MB</p>
-
-                                <div class="btn-row">
-                                    <input type="file"
-                                           class="file-input"
-                                           id="{{ form.profile_image.id_for_label }}"
-                                           name="{{ form.profile_image.html_name }}"
-                                           accept=".jpg,.jpeg,.png,image/jpeg,image/png">
-                                    <label for="{{ form.profile_image.id_for_label }}" class="btn btn-secondary" id="change-btn">
-                                        📷 {% if image %}Change Photo{% else %}Upload Photo{% endif %}
-                                    </label>
-
-                                    {% if image %}
-                                    <label class="remove-toggle" id="remove-wrap">
-                                        <input type="checkbox" name="{{ form.profile_image.html_name }}-clear" id="{{ form.profile_image.html_name }}-clear" value="on">
-                                        <span class="btn btn-danger">🗑 Remove Photo</span>
-                                    </label>
-                                    {% endif %}
-                                </div>
-
-                                <p class="status" id="status" role="status" aria-live="polite"></p>
-                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm">Save Photo</button>
                         </div>
 
+                        <p class="photo-status" id="status" role="status" aria-live="polite"></p>
+                    </div>
+                </div>
 
-                        {% if form.profile_image.errors %}
-                        <ul class="error-list">
-                            {% for error in form.profile_image.errors %}
+                {% if form.profile_image.errors %}
+                    <ul class="errorlist" style="margin-top: 10px;">
+                        {% for error in form.profile_image.errors %}
                             <li>{{ error }}</li>
-                            {% endfor %}
-                        </ul>
-                        {% endif %}
-                        {% if form.non_field_errors %}
-                        <ul class="error-list">
-                            {% for error in form.non_field_errors %}
-                            <li>{{ error }}</li>
-                            {% endfor %}
-                        </ul>
-                        {% endif %}
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </form>
+        </section>
 
-                        <div class="save-bar">
-                            <p id="save-hint">Changes apply once you save.</p>
-                            <button type="submit" class="btn btn-primary">Save Changes</button>
+        <!-- 2. Edit Profile & Business Information -->
+        <section class="card motion-stagger">
+            <h3>Edit Profile &amp; Business Information</h3>
+            <p class="sub">Update your name, login email address, and business display name.</p>
+
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_profile">
+
+                {% if profile_form.non_field_errors %}
+                    <div class="alert error" style="margin-bottom: 14px;">{{ profile_form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="{{ profile_form.full_name.id_for_label }}">Full Name</label>
+                        {{ profile_form.full_name }}
+                        {{ profile_form.full_name.errors }}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ profile_form.company_name.id_for_label }}">Business / Company Name</label>
+                        {{ profile_form.company_name }}
+                        {{ profile_form.company_name.errors }}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ profile_form.email.id_for_label }}">Email Address (also used for login)</label>
+                    {{ profile_form.email }}
+                    {{ profile_form.email.errors }}
+                </div>
+
+                <button type="submit" class="btn btn-primary">Save Profile Details</button>
+            </form>
+        </section>
+
+        <!-- 3. Change Password -->
+        <section class="card motion-stagger">
+            <h3>Security &amp; Change Password</h3>
+            <p class="sub">Use a strong password with at least 8 characters to keep your business workspace secure.</p>
+
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="change_password">
+
+                {% if password_form.non_field_errors %}
+                    <div class="alert error" style="margin-bottom: 14px;">{{ password_form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="form-group">
+                    <label for="{{ password_form.old_password.id_for_label }}">Current Password</label>
+                    <div class="pw-wrap">
+                        {{ password_form.old_password }}
+                        <button type="button" class="pw-toggle" data-target="{{ password_form.old_password.id_for_label }}">Show</button>
+                    </div>
+                    {{ password_form.old_password.errors }}
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="{{ password_form.new_password1.id_for_label }}">New Password</label>
+                        <div class="pw-wrap">
+                            {{ password_form.new_password1 }}
+                            <button type="button" class="pw-toggle" data-target="{{ password_form.new_password1.id_for_label }}">Show</button>
                         </div>
-                    </form>
-                </section>
+                        {{ password_form.new_password1.errors }}
+                    </div>
 
+                    <div class="form-group">
+                        <label for="{{ password_form.new_password2.id_for_label }}">Confirm New Password</label>
+                        <div class="pw-wrap">
+                            {{ password_form.new_password2 }}
+                            <button type="button" class="pw-toggle" data-target="{{ password_form.new_password2.id_for_label }}">Show</button>
+                        </div>
+                        {{ password_form.new_password2.errors }}
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-secondary">Update Password</button>
+            </form>
+        </section>
+
+        <!-- 4. Subscription Summary -->
+        <section class="card motion-stagger" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
+            <div>
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                    <h3 style="margin: 0;">InsightHub Free</h3>
+                    <span class="badge badge-active">Active Plan</span>
+                </div>
+                <p style="margin: 0; font-size: 13px; color: var(--ih-muted);">
+                    ₹0 / Forever · Full access to Products, Suppliers, Orders, Sales, Overview, and Standard Business Insights.
+                </p>
             </div>
-        </div>
-    </main>
+            <a href="{% url 'subscription' %}" class="btn btn-secondary btn-sm">View Plans &amp; Upcoming Pro</a>
+        </section>
+    </div>
+</div>
+{% endwith %}
+{% endblock %}
 
-    <script>
-    (function () {
-        var MAX = 2 * 1024 * 1024;
-        var TYPES = ['image/jpeg', 'image/png'];
-        var input = document.getElementById('{{ form.profile_image.id_for_label }}');
-        var clear = document.getElementById('{{ form.profile_image.html_name }}-clear');
-        var avatars = document.querySelectorAll('.avatar');   // left card + photo card
-        var status = document.getElementById('status');
-        var hint = document.getElementById('save-hint');
-        var original = document.querySelector('.avatar img');
-        var originalSrc = original ? original.getAttribute('src') : null;
-        var objectUrl = null;
+{% block extra_js %}
+<script>
+(function () {
+    var MAX = 2 * 1024 * 1024;
+    var TYPES = ['image/jpeg', 'image/png'];
+    var input = document.getElementById('{{ form.profile_image.id_for_label }}');
+    var clear = document.getElementById('{{ form.profile_image.html_name }}-clear');
+    var avatars = document.querySelectorAll('.profile-avatar');
+    var status = document.getElementById('status');
+    var original = document.querySelector('.profile-avatar img');
+    var originalSrc = original ? original.getAttribute('src') : null;
+    var objectUrl = null;
 
-        function say(msg, cls) { status.textContent = msg; status.className = 'status ' + (cls || ''); }
+    function say(msg, cls) {
+        if (!status) return;
+        status.textContent = msg;
+        status.className = 'photo-status ' + (cls || '');
+    }
 
-        function showImage(src) {
-            avatars.forEach(function (av) {
-                var img = av.querySelector('img');
-                if (!img) {
-                    img = document.createElement('img');
-                    img.alt = 'Profile picture';
-                    av.insertBefore(img, av.firstChild);
-                }
-                img.src = src;
-                av.classList.remove('is-removed');
-            });
-        }
+    function showImage(src) {
+        avatars.forEach(function (av) {
+            var img = av.querySelector('img');
+            if (!img) {
+                img = document.createElement('img');
+                img.alt = 'Profile picture';
+                av.insertBefore(img, av.firstChild);
+            }
+            img.src = src;
+            av.classList.remove('is-removed');
+        });
+    }
 
-        function hideImage() {
-            avatars.forEach(function (av) { av.classList.add('is-removed'); });
-        }
-
-        function reset() {
-            if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
-            input.value = '';
-        }
-
-        function handleFile(file) {
+    if (input) {
+        input.addEventListener('change', function () {
+            var file = input.files && input.files[0];
             if (!file) return;
             var okType = TYPES.indexOf(file.type) !== -1 || /\.(jpe?g|png)$/i.test(file.name);
-            if (!okType) { input.value = ''; say('Only JPG, JPEG or PNG images are allowed.', 'warn'); return; }
+            if (!okType) {
+                input.value = '';
+                say('Only JPG, JPEG or PNG images are allowed.', 'warn');
+                return;
+            }
             if (file.size > MAX) {
                 input.value = '';
-                say('That file is ' + (file.size / 1048576).toFixed(1) + ' MB. The maximum is 2 MB.', 'warn');
+                say('File is ' + (file.size / 1048576).toFixed(1) + ' MB. Maximum allowed is 2 MB.', 'warn');
                 return;
             }
             if (objectUrl) URL.revokeObjectURL(objectUrl);
             objectUrl = URL.createObjectURL(file);
             showImage(objectUrl);
             if (clear) clear.checked = false;
-            say('Selected: ' + file.name + ' - click Save Changes to apply.', 'pending');
-            hint.textContent = 'You have unsaved changes.';
-        }
-
-        input.addEventListener('change', function () {
-            if (input.files && input.files[0]) { handleFile(input.files[0]); }
+            say('Selected: ' + file.name + ' — click Save Photo to apply.', 'pending');
         });
+    }
 
-        if (clear) {
-            clear.addEventListener('change', function () {
-                if (clear.checked) {
-                    reset();
-                    hideImage();
-                    say('Photo will be removed - click Save Changes to apply.', 'pending');
-                    hint.textContent = 'You have unsaved changes.';
-                } else {
-                    if (originalSrc) { showImage(originalSrc); }
-                    say('', '');
-                    hint.textContent = 'Changes apply once you save.';
-                }
-            });
-        }
-    })();
-    </script>
+    if (clear) {
+        clear.addEventListener('change', function () {
+            if (clear.checked) {
+                if (input) input.value = '';
+                avatars.forEach(function (av) { av.classList.add('is-removed'); });
+                say('Photo marked for removal — click Save Photo to apply.', 'pending');
+            } else {
+                if (originalSrc) showImage(originalSrc);
+                say('', '');
+            }
+        });
+    }
 
-</body>
-</html>
-
-{% endwith %}
+    document.querySelectorAll('.pw-toggle').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var target = document.getElementById(btn.getAttribute('data-target'));
+            if (!target) return;
+            if (target.type === 'password') {
+                target.type = 'text';
+                btn.textContent = 'Hide';
+            } else {
+                target.type = 'password';
+                btn.textContent = 'Show';
+            }
+        });
+    });
+})();
+</script>
+{% endblock %}

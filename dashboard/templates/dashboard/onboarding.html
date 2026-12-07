@@ -1,0 +1,140 @@
+{% extends 'dashboard/base_workspace.html' %}
+
+{% block title %}Welcome to InsightHub | Onboarding{% endblock %}
+{% block header_title %}Welcome to InsightHub{% endblock %}
+
+{% block extra_css %}
+<style>
+    .welcome-hero {
+        background: linear-gradient(135deg, #131129 0%, #2d2787 65%, #5534b8 100%);
+        color: #fefefe;
+        border: 1px solid rgba(165, 155, 252, 0.26);
+        border-radius: var(--ih-radius-xl);
+        padding: 34px 36px;
+        margin-bottom: 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 24px;
+        flex-wrap: wrap;
+        box-shadow: var(--ih-shadow-lg);
+    }
+
+    .welcome-hero h1 {
+        margin: 0 0 8px;
+        font-size: 30px;
+        letter-spacing: -0.025em;
+    }
+
+    .welcome-hero p {
+        margin: 0;
+        color: #dedaf9;
+        max-width: 620px;
+        font-size: 15px;
+    }
+
+    .plan-pill-hero {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        background: rgba(131, 77, 249, 0.25);
+        border: 1px solid rgba(165, 155, 252, 0.4);
+        color: #fefefe;
+        font-size: 12.5px;
+        font-weight: 600;
+        margin-bottom: 14px;
+    }
+
+    .modules-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .module-step {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .step-num {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: var(--ih-primary-soft);
+        color: var(--ih-primary);
+        font-weight: 700;
+        font-size: 13px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    @media (max-width: 960px) {
+        .modules-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="welcome-hero motion-stagger">
+    <div>
+        <div class="plan-pill-hero">
+            <span class="live-dot"></span>
+            <span>InsightHub Free · ₹0 / Forever</span>
+        </div>
+        <h1>Welcome to InsightHub, {{ user.first_name|default:user.username }}!</h1>
+        <p>
+            Your workspace for <strong>{{ business_profile.company_name }}</strong> is ready. Manage suppliers, products, customer orders, automated sales, and live business analytics in one unified platform.
+        </p>
+    </div>
+
+    <form method="POST" style="margin: 0;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary" style="padding: 12px 24px; font-size: 15px;">
+            Continue to Dashboard →
+        </button>
+    </form>
+</section>
+
+<div class="modules-grid">
+    <div class="card card-interactive module-step motion-stagger">
+        <span class="step-num">1</span>
+        <h3>Suppliers &amp; Products</h3>
+        <p class="sub" style="margin: 0;">Register your vendors, add products with unit price, cost price, and stock levels, and keep margins visible.</p>
+    </div>
+
+    <div class="card card-interactive module-step motion-stagger">
+        <span class="step-num">2</span>
+        <h3>Orders → Automated Sales</h3>
+        <p class="sub" style="margin: 0;">Create multi-product customer orders. Once an order is marked <strong>Completed</strong>, sales records and profits sync automatically.</p>
+    </div>
+
+    <div class="card card-interactive module-step motion-stagger">
+        <span class="step-num">3</span>
+        <h3>Overview &amp; Insights</h3>
+        <p class="sub" style="margin: 0;">Monitor real-time revenue, net profit, top products, inventory alerts, and month-by-month growth trends.</p>
+    </div>
+</div>
+
+<div class="card motion-stagger" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
+    <div>
+        <h3 style="margin: 0 0 4px;">Included on InsightHub Free</h3>
+        <p style="margin: 0; font-size: 13.5px; color: var(--ih-muted);">
+            All core modules are completely unlocked with no record limits. Future AI &amp; predictive capabilities will arrive later in InsightHub Pro.
+        </p>
+    </div>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{% url 'add_product' %}" class="btn btn-secondary">Add First Product</a>
+        <form method="POST" style="margin: 0;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">Go to Business Overview</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

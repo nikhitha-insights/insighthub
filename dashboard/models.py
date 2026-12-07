@@ -2,6 +2,7 @@ from decimal import Decimal
 from django.db import models
 from django.db.models import Sum
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.utils import timezone
 
@@ -13,7 +14,21 @@ class SalesRecord(models.Model):
         related_name="sales_records"
     )
 
-    product_name = models.CharField(max_length=100)
+    product = models.ForeignKey(
+        'Product',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='sales_records',
+    )
+    order_item = models.OneToOneField(
+        'OrderItem',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='sales_record',
+    )
+    product_name = models.CharField(max_length=150)
     category = models.CharField(max_length=100)
     quantity = models.IntegerField()
 
@@ -28,6 +43,43 @@ class SalesRecord(models.Model):
     )
 
     sale_date = models.DateField()
+
+    def clean(self):
+        super().clean()
+        if self.quantity is not None and self.quantity < 1:
+            raise ValidationError({'quantity': 'Quantity must be at least 1.'})
+        if self.unit_price is not None and self.unit_price < Decimal('0'):
+            raise ValidationError({'unit_price': 'Unit price cannot be negative.'})
+        if self.unit_cost is not None and self.unit_cost < Decimal('0'):
+            raise ValidationError({'unit_cost': 'Unit cost cannot be negative.'})
+        if (
+            self.owner_id
+            and self.product_id
+            and self.owner_id != self.product.owner_id
+        ):
+            raise ValidationError({
+                'product': 'The product and sale must belong to the same owner.'
+            })
+        if self.order_item_id:
+            order_item = self.order_item
+            if (
+                self.owner_id != order_item.order.owner_id
+                or self.product_id != order_item.product_id
+            ):
+                raise ValidationError({
+                    'order_item': 'The sale must match its order item and owner.'
+                })
+            if (
+                order_item.order.status != Order.STATUS_COMPLETED
+                or order_item.order.completed_at is None
+            ):
+                raise ValidationError({
+                    'order_item': 'Only completed orders can create sales records.'
+                })
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
 
     @property
     def total_sales(self):
@@ -144,6 +196,23 @@ class Product(models.Model):
     def unit_profit(self):
         return self.unit_price - self.cost_price
 
+    @property
+    def profit_margin(self):
+        if self.unit_price and self.unit_price > Decimal('0'):
+            return round(float((self.unit_profit / self.unit_price) * 100), 1)
+        return 0.0
+
+    def clean(self):
+        super().clean()
+        if (
+            self.owner_id
+            and self.supplier_id
+            and self.owner_id != self.supplier.owner_id
+        ):
+            raise ValidationError({
+                'supplier': 'The supplier and product must belong to the same owner.'
+            })
+
     def __str__(self):
         return self.product_name
 
@@ -182,6 +251,7 @@ class Order(models.Model):
         choices=STATUS_CHOICES,
         default=STATUS_PENDING,
     )
+    completed_at = models.DateField(null=True, blank=True)
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -222,13 +292,40 @@ class OrderItem(models.Model):
         decimal_places=2,
         validators=[MinValueValidator(0.01)],
     )
+    unit_cost = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0)],
+    )
     subtotal = models.DecimalField(
         max_digits=12,
         decimal_places=2,
         default=Decimal('0.00'),
     )
 
+    def clean(self):
+        super().clean()
+        if (
+            self.order_id
+            and self.product_id
+            and self.order.owner_id != self.product.owner_id
+        ):
+            raise ValidationError({
+                'product': 'The product and order must belong to the same owner.'
+            })
+
     def save(self, *args, **kwargs):
+        self.clean()
+        if self._state.adding or self.unit_cost is None:
+            self.unit_cost = self.product.cost_price
+        elif self.pk:
+            old_product_id = type(self).objects.filter(pk=self.pk).values_list(
+                'product_id', flat=True
+            ).first()
+            if old_product_id != self.product_id:
+                self.unit_cost = self.product.cost_price
         self.subtotal = Decimal(self.quantity) * Decimal(self.unit_price)
         super().save(*args, **kwargs)
 
